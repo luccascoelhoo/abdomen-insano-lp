@@ -9,6 +9,7 @@ const ABAS = [
   { href: '/quiz/painel/respostas', rotulo: 'Respostas' },
   { href: '/quiz/painel/leads', rotulo: 'Leads' },
   { href: '/quiz/painel/origens', rotulo: 'Origens' },
+  { href: '/quiz/painel/player', rotulo: 'Player' },
   { href: '/quiz/painel/medicao', rotulo: 'Medição' },
 ];
 
