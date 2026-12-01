@@ -473,18 +473,22 @@ button.quiz__voltar:active {
 .q-abertura__img {
   position: relative;
   flex: none;
-  margin: 20px 0 22px;
-  /* A foto (hero-quiz.webp) já vem recortada do rosto ao abdômen. */
+  margin: 20px auto 22px;
+  /* A foto (1100x1124) tem o rosto no alto e o abdômen embaixo (de 62% a 94% da
+     altura). Antes, `max-height: 36vh` deixava a caixa mais larga do que alta e
+     o recorte só mostrava rosto e peito (nenhum gomo em 375x667). Agora a caixa
+     mantém SEMPRE a proporção 5:4 e, em tela baixa, fica mais estreita (45vh =
+     36vh x 1,25) em vez de mais achatada: o enquadramento não muda. */
   aspect-ratio: 5 / 4;
-  max-height: 36vh;
-  width: 100%;
+  width: min(100%, 45vh);
   border-radius: var(--q-raio-cartao);
   overflow: hidden;
   background: var(--q-escuro);
 }
 .q-abertura__img img {
   object-fit: cover;
-  object-position: 50% 10%;
+  /* Do óculos ao umbigo: com a caixa 5:4 isto mostra de ~13% a ~92% da altura. */
+  object-position: 50% 62%;
 }
 .q-pergunta {
   margin: 0 0 14px;
@@ -1129,9 +1133,6 @@ button.quiz__voltar:active {
   }
   .quiz--pergunta .quiz__tela {
     padding-top: 36px;
-  }
-  .q-abertura__img {
-    max-height: 440px;
   }
 }
 
