@@ -133,6 +133,15 @@ som**), `pct_dos_com_som` (a curva clássica de VSL: % de quem ligou o som),
 som — igual em todas as linhas). A função só roda com a service role; pelo
 servidor: `supabaseAdmin().rpc('player_retencao', { video, desde })`.
 
+### No painel
+
+A aba **Player** do painel do quiz (`/quiz/painel/player`, mesma senha) mostra
+tudo isso sem SQL: visitas, % que ligou o som, média assistida e % até o fim
+por vídeo; a curva de retenção com o pitch e o "não quero" marcados (lidos de
+`vsl.delaySegundos`/`recusaSegundos`); e o teste A/B. Usa `player_resumo`,
+`player_retencao` e `player_variantes`. Enquanto o SQL não estiver aplicado, a
+aba diz o que falta ligar.
+
 ## 5. Recursos extras (catálogo do VTurb)
 
 Levantados em 26/11/2026 no editor do VTurb (só o comportamento, nunca o

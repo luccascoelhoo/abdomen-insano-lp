@@ -44,6 +44,56 @@ export function CurvaPorDia({ dias }: { dias: { dia: string; n: number }[] }) {
   );
 }
 
+/**
+ * Retenção da VSL com som, em % de quem ligou o som, por segundo de conteúdo.
+ * As linhas verticais marcam os minutos que importam (pitch, "não quero").
+ */
+export function CurvaDoVideo({
+  pontos,
+  duracao,
+  marcas,
+}: {
+  pontos: { segundo: number; pct: number }[];
+  duracao: number | null;
+  marcas: { segundo: number; rotulo: string }[];
+}) {
+  if (pontos.length < 2) return null;
+  const fim = Math.max(duracao ?? 0, pontos[pontos.length - 1].segundo, ...marcas.map((m) => m.segundo), 1);
+  const x = (s: number) => M.l + (W - M.l - M.r) * (s / fim);
+  const y = (v: number) => M.t + (H - M.t - M.b) * (1 - Math.max(0, Math.min(100, v)) / 100);
+  const minuto = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+  const linha = pontos.map((p, i) => `${i ? 'L' : 'M'}${x(p.segundo).toFixed(1)},${y(p.pct).toFixed(1)}`).join(' ');
+  const ultimo = pontos[pontos.length - 1].segundo;
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Retenção do vídeo com som">
+      {[0, 50, 100].map((v) => (
+        <g key={v}>
+          <line x1={M.l} x2={W - M.r} y1={y(v)} y2={y(v)} stroke={v ? SUPERFICIE.linhaFina : SUPERFICIE.linha} strokeDasharray={v ? '3 4' : undefined} />
+          <text x={M.l - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill={TEXTO.t3}>{v}%</text>
+        </g>
+      ))}
+      <path d={`${linha} L${x(ultimo)},${y(0)} L${x(pontos[0].segundo)},${y(0)} Z`} fill={TEMA.marcaFraco} />
+      <path d={linha} fill="none" stroke={TEMA.marca} strokeWidth="2" strokeLinejoin="round" />
+      {marcas.map((m, i) => (
+        <g key={m.rotulo}>
+          <line x1={x(m.segundo)} x2={x(m.segundo)} y1={M.t} y2={y(0)} stroke={TEMA.atencao} strokeDasharray="4 4" />
+          {/* Um degrau por marca: minutos próximos (pitch e "não quero") não encavalam o texto. */}
+          <text x={x(m.segundo) - 4} y={M.t + 10 + i * 15} textAnchor="end" fontSize="11" fill={TEMA.atencao}>
+            {m.rotulo} {minuto(m.segundo)}
+          </text>
+        </g>
+      ))}
+      {pontos.map((p) => (
+        <circle key={p.segundo} cx={x(p.segundo)} cy={y(p.pct)} r="6" fill="transparent">
+          <title>{`${minuto(p.segundo)}: ${p.pct.toFixed(1)}% de quem ligou o som`}</title>
+        </circle>
+      ))}
+      <text x={M.l} y={H - 6} fontSize="11" fill={TEXTO.t3}>0:00</text>
+      <text x={W - M.r} y={H - 6} textAnchor="end" fontSize="11" fill={TEXTO.t3}>{minuto(fim)}</text>
+    </svg>
+  );
+}
+
 /** Retenção tela a tela, em % do pico. A maior queda ganha a cor de atenção. */
 export function CurvaRetencao({ curva, base, queda }: { curva: TelaDoFunil[]; base: number; queda: TelaDoFunil | null }) {
   if (curva.length < 2 || base === 0) return null;

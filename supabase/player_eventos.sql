@@ -144,6 +144,57 @@ $$;
 comment on function public.player_retencao(text, timestamptz) is
     'Curva de retenção com som do Player Insano, por bloco de 5 s. Só service_role.';
 
+-- ---------------------------------------------------------------- resumo
+--
+-- player_resumo(desde): uma linha por vídeo com visitas no período (aba
+-- "Player" do painel do quiz, /quiz/painel/player).
+--   sessoes          sessões com qualquer evento do vídeo;
+--   sessoes_som      sessões que ligaram o som (`som` ou algum `progresso`);
+--   sessoes_fim      sessões que chegaram ao fim;
+--   media_segundos   média do maior segundo assistido com som (quem ligou o som);
+--   ultimo           último evento recebido do vídeo.
+
+create or replace function public.player_resumo(desde timestamptz)
+returns table (
+    video           text,
+    sessoes         bigint,
+    sessoes_som     bigint,
+    sessoes_fim     bigint,
+    media_segundos  numeric,
+    ultimo          timestamptz
+)
+language sql
+stable
+set search_path = ''
+as $$
+    with por_sessao as (
+        select e.video,
+               e.sessao,
+               bool_or(e.tipo in ('som', 'progresso'))                         as som,
+               bool_or(e.tipo = 'fim')                                        as fim,
+               max(e.segundo) filter (where e.tipo in ('progresso', 'fim'))   as ate,
+               max(e.criado_em)                                               as ultimo
+        from public.player_eventos e
+        where e.criado_em >= player_resumo.desde
+        group by e.video, e.sessao
+    )
+    select p.video,
+           count(*),
+           count(*) filter (where p.som),
+           count(*) filter (where p.fim),
+           round(avg(coalesce(p.ate, 0)) filter (where p.som), 1),
+           max(p.ultimo)
+    from por_sessao p
+    group by p.video
+    order by count(*) desc, p.video;
+$$;
+
+comment on function public.player_resumo(timestamptz) is
+    'Resumo por vídeo do Player Insano (aba Player do painel). Só service_role.';
+
+revoke all on function public.player_resumo(timestamptz) from public, anon, authenticated;
+grant execute on function public.player_resumo(timestamptz) to service_role;
+
 -- ---------------------------------------------------------------- teste A/B
 --
 -- player_variantes(video, desde): uma linha por variante do teste A/B.
