@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import type { Tela } from '../tipos';
-import { TelaAbertura } from './TelaAbertura';
+import { TelaInicio } from './TelaInicio';
 import { TelaCards } from './TelaCards';
 import { TelaLista } from './TelaLista';
 import { TelaMulti } from './TelaMulti';
@@ -21,7 +21,7 @@ import { TelaOferta } from './TelaOferta';
 /** Registro: um componente por `k` de tela. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const TELAS: Record<Tela['k'], ComponentType<any>> = {
-  abertura: TelaAbertura,
+  inicio: TelaInicio,
   cards: TelaCards,
   lista: TelaLista,
   multi: TelaMulti,

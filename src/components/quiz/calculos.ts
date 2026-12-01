@@ -2,7 +2,7 @@
  * Contas do quiz sem React: rodam no navegador (telas) e no servidor
  * (e-mail do plano, lembretes). O estado (useQuiz) fica em motor.ts.
  */
-import type { NivelCapa, PayloadQuiz, Projecao, Respostas, Texto } from './tipos';
+import type { NivelCapa, PayloadQuiz, Projecao, Respostas, Tela, Texto } from './tipos';
 
 /* ------------------------------------------------------------------ texto */
 
@@ -15,6 +15,29 @@ export function texto(t: Texto | undefined, r: Respostas): string {
 export function primeiroNome(r: Respostas): string {
   const n = String(r.nome ?? '').trim().split(/\s+/)[0] ?? '';
   return n ? n[0].toUpperCase() + n.slice(1).toLowerCase() : '';
+}
+
+/* ------------------------------------------------------- respostas válidas */
+
+/**
+ * Tira as respostas de telas que ficaram ocultas (`quando` falso) com as
+ * respostas atuais. Sem isso, quem respondia "já tentei", marcava o que tentou
+ * e depois voltava e trocava para "nunca tentei" levava as respostas velhas até
+ * o diagnóstico, que afirmava coisas fora do caminho final da pessoa. Repete
+ * até estabilizar, porque esconder uma tela pode esconder outra.
+ */
+export function semRespostasOcultas(telas: readonly Tela[], r: Respostas): Respostas {
+  let atual = r;
+  for (let volta = 0; volta < telas.length; volta++) {
+    const ocultas = telas
+      .filter((t) => 'chave' in t && t.quando && !t.quando(atual) && t.chave in atual)
+      .map((t) => (t as { chave: string }).chave)
+      .filter((k) => !telas.some((t) => 'chave' in t && t.chave === k && (!t.quando || t.quando(atual))));
+    if (!ocultas.length) return atual;
+    atual = { ...atual };
+    for (const k of ocultas) delete atual[k];
+  }
+  return atual;
 }
 
 /* ---------------------------------------------------------------- cálculos */
@@ -126,6 +149,8 @@ export function idade(nascimento: string | undefined, hoje = new Date()): number
 /* ------------------------------------------------------------------ travas */
 
 export interface Trava {
+  /** Identificador interno (ordem e testes); não aparece na tela. */
+  id: string;
   /** O hábito (ou crença) da pessoa, dito por ela nas respostas. */
   titulo: string;
   /** Por que isso esconde o abdômen (uma linha). */
@@ -135,7 +160,25 @@ export interface Trava {
 }
 
 /** Quantos tipos de trava o quiz sabe reconhecer (o "M" de "N de M"). */
-export const TOTAL_TRAVAS = 10;
+export const TOTAL_TRAVAS = 11;
+
+/** "a", "a e b", "a, b e c". */
+function juntar(itens: string[]): string {
+  return itens.length < 2 ? (itens[0] ?? '') : `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1]}`;
+}
+
+/**
+ * Qual trava vira a principal, conforme a resposta de "O que mais te travou
+ * até hoje?" (`obstaculo`): é a própria pessoa dizendo o que pesa mais, então
+ * a tela não "descobre" uma trava que ela não reconhece como dela. Vai para o
+ * topo a primeira desta lista que existir nas travas da pessoa.
+ */
+const PRINCIPAL_POR_OBSTACULO: Record<string, string[]> = {
+  habits: ['calorias', 'belisca', 'pula', 'bebida'],
+  time: ['tempo'],
+  motivation: ['motivacao'],
+  consistency: ['sanfona', 'plano'],
+};
 
 /**
  * Todas as travas que as respostas revelam, da principal para a menor. Cada
@@ -144,6 +187,11 @@ export const TOTAL_TRAVAS = 10;
  * peso, rotina e gosto da pessoa; Guia Fim de Semana Sem Culpa; treino de
  * abdômen com sobrecarga progressiva; cardio calculado; app gamificado.
  * Nada de explicação hormonal, e nenhuma trava sem resposta do plano.
+ *
+ * Regra de ouro: o título só afirma o que a pessoa MARCOU. Antes, quem só
+ * dizia que bebe no fim de semana lia "Bebida e petisco" como a sua principal
+ * trava, sem ter marcado petisco nenhum (feedback de 19/11/2026).
+ * `scripts/checar-caminhos.mjs` confere isso em milhares de combinações.
  */
 export function todasAsTravas(r: Respostas): Trava[] {
   const lista = (v: unknown): string[] => (Array.isArray(v) ? (v as string[]) : []);
@@ -152,18 +200,26 @@ export function todasAsTravas(r: Respostas): Trava[] {
   const refeicoes = typeof r.refeicoes === 'string' && r.refeicoes ? r.refeicoes : '';
   const t: Trava[] = [];
 
-  if (r.alcool === 'semana' || r.alcool === 'fds')
+  // Os hábitos marcados em "Você tem algum destes hábitos?" vêm primeiro: é a
+  // pessoa admitindo o hábito com as próprias palavras.
+  const calorias = [
+    habitos.includes('delivery') && 'delivery',
+    habitos.includes('refri') && 'refrigerante',
+    habitos.includes('doce') && 'doce',
+  ].filter(Boolean) as string[];
+  if (calorias.length)
     t.push({
-      titulo: r.alcool === 'semana' ? 'Bebida várias vezes na semana' : 'Bebida e petisco no fim de semana',
-      texto:
-        r.alcool === 'semana'
-          ? 'Cada saída desfaz um pouco do que você cortou nos outros dias.'
-          : 'Dois dias de cerveja e petisco desfazem o que você cortou nos outros cinco.',
-      plano: 'O Guia Fim de Semana Sem Culpa te ensina a sair, beber e continuar no déficit. Sem precisar cortar a cerveja.',
+      id: 'calorias',
+      titulo: `Calorias de ${juntar(calorias)}`,
+      texto: 'Enchem a conta de calorias e não matam a fome.',
+      plano: habitos.includes('delivery')
+        ? 'O plano usa o que você gosta de comer, e o Guia Fim de Semana Sem Culpa mostra como encaixar o delivery.'
+        : 'O plano usa o que você gosta de comer. Não precisa cortar tudo de uma vez.',
     });
 
   if (habitos.includes('belisca'))
     t.push({
+      id: 'belisca',
       titulo: 'Beliscar à noite',
       texto: 'O que você belisca depois do jantar nem entra na conta, mas pesa.',
       plano: refeicoes
@@ -171,45 +227,62 @@ export function todasAsTravas(r: Respostas): Trava[] {
         : 'O plano diz o que comer em cada refeição. A noite deixa de ser terra sem lei.',
     });
 
-  const liquidas = [
-    habitos.includes('delivery') && 'delivery',
-    habitos.includes('refri') && 'refrigerante',
-    habitos.includes('doce') && 'doce',
-  ].filter(Boolean) as string[];
-  if (liquidas.length)
+  if (habitos.includes('pula'))
     t.push({
-      titulo: `Calorias de ${liquidas.join(' e ')}`,
-      texto: 'Enchem a conta de calorias e não matam a fome.',
-      plano: habitos.includes('delivery')
-        ? 'O plano usa o que você gosta de comer, e o Guia Fim de Semana Sem Culpa mostra como encaixar o delivery.'
-        : 'O plano usa o que você gosta de comer. Não precisa cortar tudo de uma vez.',
+      id: 'pula',
+      titulo: 'Pular refeições',
+      texto: 'Ficar horas sem comer abre a fome, e depois você compensa sem perceber.',
+      plano: refeicoes
+        ? `O plano divide a comida nas suas ${refeicoes} refeições, pra você não chegar morrendo de fome na próxima.`
+        : 'O plano divide a comida ao longo do dia, pra você não chegar morrendo de fome na próxima.',
+    });
+
+  if (r.alcool === 'semana' || r.alcool === 'fds')
+    t.push({
+      id: 'bebida',
+      titulo: r.alcool === 'semana' ? 'Bebida várias vezes na semana' : 'Bebida no fim de semana',
+      texto:
+        r.alcool === 'semana'
+          ? 'Cada saída desfaz um pouco do que você cortou nos outros dias.'
+          : 'Dois dias de cerveja desfazem o que você cortou nos outros cinco.',
+      plano: 'O Guia Fim de Semana Sem Culpa te ensina a sair, beber e continuar no déficit. Sem precisar cortar a cerveja.',
     });
 
   const planoSanfona =
     'O plano é feito pro seu peso, a sua rotina e o que você gosta de comer. Dá pra seguir os 42 dias.';
   if (r.dietaAntes === 'voltou')
-    t.push({ titulo: 'Peso que voltou depois da dieta', texto: 'Dieta radical não dá pra manter, e o peso volta.', plano: planoSanfona });
+    t.push({ id: 'sanfona', titulo: 'Peso que voltou depois da dieta', texto: 'Dieta radical não dá pra manter, e o peso volta.', plano: planoSanfona });
   else if (r.dietaAntes === 'fome' || impediu.includes('fome'))
-    t.push({ titulo: 'Dieta com fome que você largou', texto: 'Passando fome ninguém aguenta, e o peso volta.', plano: planoSanfona });
+    t.push({ id: 'sanfona', titulo: 'Dieta com fome que você largou', texto: 'Passando fome ninguém aguenta, e o peso volta.', plano: planoSanfona });
   else if (impediu.includes('desisti'))
-    t.push({ titulo: 'Começar e desistir no meio', texto: 'Plano que não cabe na rotina acaba largado.', plano: planoSanfona });
+    t.push({
+      id: 'sanfona',
+      titulo: 'Começar e desistir no meio',
+      texto: 'Plano que não cabe na rotina acaba largado.',
+      plano: planoSanfona,
+    });
 
   if (impediu.includes('plano'))
     t.push({
+      id: 'plano',
       titulo: 'Não saber o que fazer em cada dia',
       texto: 'Sem um passo a passo, a gente improvisa e perde o rumo.',
       plano: 'O app mostra os treinos, a alimentação e a sua evolução, passo a passo.',
     });
 
-  if (impediu.includes('tempo'))
+  // "Falta de tempo" e "Falta de motivação" valem tanto marcadas em "O que te
+  // impediu" quanto escolhidas em "O que mais te travou até hoje?".
+  if (impediu.includes('tempo') || r.obstaculo === 'time')
     t.push({
+      id: 'tempo',
       titulo: 'Falta de tempo',
       texto: 'Quando o dia aperta, o treino é o primeiro a cair.',
       plano: 'Dá resultado com treino de abdômen e cardio só 2x por semana.',
     });
 
-  if (impediu.includes('motivacao'))
+  if (impediu.includes('motivacao') || r.obstaculo === 'motivation')
     t.push({
+      id: 'motivacao',
       titulo: 'Falta de motivação',
       texto: 'Sem ver resultado, a vontade some antes do abdômen aparecer.',
       plano: 'O app mostra a sua evolução toda semana, e a Comunidade Anti Falhas te puxa nos dias ruins.',
@@ -217,6 +290,7 @@ export function todasAsTravas(r: Respostas): Trava[] {
 
   if (lista(r.jaTentou).includes('abdominal'))
     t.push({
+      id: 'abdominal',
       titulo: 'Só abdominal',
       texto: 'Ele fortalece o músculo, mas não tira a gordura que cobre.',
       plano: 'O desafio ataca as duas coisas: alimentação pra tirar a gordura e treino pra construir o abdômen.',
@@ -224,6 +298,7 @@ export function todasAsTravas(r: Respostas): Trava[] {
 
   if (r.rotina === 'sedentary')
     t.push({
+      id: 'sentado',
       titulo: 'Dia inteiro sentado',
       texto: 'Você gasta pouca energia fora do treino, então a comida pesa mais.',
       plano: 'O plano inclui cardio calculado, além do treino de abdômen.',
@@ -231,11 +306,15 @@ export function todasAsTravas(r: Respostas): Trava[] {
 
   if (impediu.includes('genetica'))
     t.push({
+      id: 'genetica',
       titulo: 'Achar que é genética',
       texto: 'Ela influencia o formato dos gomos, mas não decide se o abdômen aparece.',
       plano: 'O que faz ele aparecer é tirar a gordura e construir o músculo ao mesmo tempo.',
     });
 
+  const preferida = (PRINCIPAL_POR_OBSTACULO[String(r.obstaculo)] ?? []).find((id) => t.some((x) => x.id === id));
+  const i = preferida ? t.findIndex((x) => x.id === preferida) : -1;
+  if (i > 0) t.unshift(...t.splice(i, 1));
   return t;
 }
 
@@ -262,6 +341,24 @@ const NIVEL_TREINO: Record<string, string> = {
   '6m2y': 'intermediate',
   gt2y: 'advanced',
 };
+
+/** Ordem das opções da tela "O que você mais quer com o desafio?" (`content/quiz.ts`). */
+const ORDEM_ASPIRACAO = ['body', 'healthy', 'energy', 'motivation'];
+
+/**
+ * A pergunta do objetivo é de múltipla escolha (`aspiracoes`), mas o app guarda
+ * UMA `aspiration`: vai a primeira marcada, na ordem da tela. A lista inteira
+ * segue nos extras. `aspiracao` (texto) é o formato antigo, de escolha única,
+ * que ainda pode estar no progresso salvo de quem começou antes da mudança.
+ */
+function aspiracaoDoApp(r: Respostas): string | undefined {
+  const marcadas = Array.isArray(r.aspiracoes)
+    ? (r.aspiracoes as string[])
+    : typeof r.aspiracao === 'string'
+      ? [r.aspiracao]
+      : [];
+  return ORDEM_ASPIRACAO.find((v) => marcadas.includes(v));
+}
 
 /**
  * Converte as respostas no `user_metadata` do cadastro do app (Flammer,
@@ -305,21 +402,22 @@ export function cadastroDoApp(r: Respostas, utm: Record<string, string>): Payloa
     ['obstaculo', 'biggest_obstacle'],
   ];
   for (const [quiz, campo] of diretos) if (s(quiz)) app[campo] = s(quiz)!;
-  // O app guarda UMA aspiração: a primeira, nesta ordem, entre as marcadas.
-  // Todas as marcadas seguem nos extras (`aspiracoes`).
-  const marcadas = Array.isArray(r.aspiracoes) ? (r.aspiracoes as string[]) : [];
-  const aspiracaoDoApp = ['body', 'healthy', 'energy', 'motivation'].find((v) => marcadas.includes(v));
-  if (aspiracaoDoApp) app.aspiration = aspiracaoDoApp;
+  const aspiracao = aspiracaoDoApp(r);
+  if (aspiracao) app.aspiration = aspiracao;
   if (s('experiencia')) app.training_level = NIVEL_TREINO[s('experiencia')!] ?? 'beginner';
   app.discovery_source = origemDoApp(utm.utm_source);
   return app;
 }
 
-/** Chaves que já viram campo do app (o resto vai em `extras`). */
+/**
+ * Chaves que já viram campo do app (o resto vai em `extras`). `aspiracoes`
+ * fica de fora de propósito: o app só guarda uma, então a lista inteira vai
+ * nos extras. `aspiracao` é o formato antigo (já está no `app`).
+ */
 const CHAVES_DO_APP = new Set([
   'nome', 'email', 'aceiteEmail', 'nascimento', 'altura', 'peso', 'pesoDesejado',
   'experiencia', 'frequencia', 'local', 'tempoTreino', 'cardio', 'rotina', 'refeicoes',
-  'obstaculo',
+  'obstaculo', 'aspiracao',
 ]);
 
 export function montarPayload(r: Respostas, utm: Record<string, string>, site = ''): PayloadQuiz {

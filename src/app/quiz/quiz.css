@@ -462,29 +462,208 @@ button.quiz__voltar:active {
   display: none;
 }
 
-/* ---------- abertura ---------- */
-.q-abertura .q-sub {
-  margin-top: 10px;
+/* ---------- capa (primeira tela) ---------- */
+/* Uma tela só, sem rolar: título, foto, apoio, botão e crédito. */
+.q-inicio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100%;
+  padding-top: 4px;
+  text-align: center;
 }
-/* A copy da página de vendas é longa: título menor para a pergunta caber na 1ª tela. */
-.q-abertura .q-titulo {
-  font-size: clamp(25px, 7.6vw, 34px);
+.q-inicio__titulo {
+  margin: 0;
+  font-size: clamp(25px, 7.4vw, 34px);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  color: #111;
 }
-.q-abertura__img {
+.q-inicio__titulo b {
+  color: var(--q-laranja-texto);
+}
+/* A foto (1100x1124) tem o rosto no alto e o abdômen embaixo (62% a 94% da
+   altura). A caixa mantém SEMPRE a proporção 5:4 e, em tela baixa, fica mais
+   estreita (36vh x 1,25 = 45vh) em vez de mais achatada, e o enquadramento vai
+   do óculos ao umbigo: o abdômen aparece em qualquer tamanho de tela. */
+.q-inicio__foto {
   position: relative;
   flex: none;
-  margin: 20px 0 22px;
-  /* A foto (hero-quiz.webp) já vem recortada do rosto ao abdômen. */
+  width: min(100%, 45vh);
   aspect-ratio: 5 / 4;
-  max-height: 36vh;
-  width: 100%;
+  margin: 18px 0 16px;
   border-radius: var(--q-raio-cartao);
   overflow: hidden;
   background: var(--q-escuro);
+  box-shadow: 0 22px 40px -22px rgba(0, 0, 0, 0.55);
 }
-.q-abertura__img img {
+.q-inicio__foto img {
   object-fit: cover;
-  object-position: 50% 10%;
+  object-position: 50% 62%;
+}
+/* Um respiro escuro embaixo da foto, para a imagem assentar no cartão. */
+.q-inicio__foto::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 28%;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.28));
+  pointer-events: none;
+}
+.q-inicio__sub {
+  margin: 0 0 18px;
+  max-width: 30ch;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--q-suave);
+}
+.q-inicio__sub b {
+  font-weight: 800;
+  color: #111;
+}
+
+/* Botão de iniciar: verde 3D, o mesmo do botão de compra da página de vendas
+   (--v2-verde), com a logo branca, e um anel que pulsa devagar. */
+.q-inicio__cta {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0 0 5px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.15s var(--q-mola);
+}
+.q-inicio__base {
+  position: absolute;
+  inset: 5px 0 0;
+  border-radius: 14px;
+  background: #0f6f33;
+}
+.q-inicio__face {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #2bd25f, #16a34a);
+  box-shadow: 0 16px 30px -14px rgba(22, 163, 74, 0.75);
+  color: #fff;
+  font-size: clamp(19px, 5.6vw, 22px);
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  transition:
+    transform 0.15s var(--q-mola),
+    filter 0.15s;
+}
+.q-inicio__face::before {
+  content: '';
+  flex: none;
+  width: 2em;
+  height: 2em;
+  margin: -0.4em 0.4em -0.4em -0.3em;
+  background: url('/img/logo-branca.svg') center / contain no-repeat;
+}
+/* Brilho que atravessa o botão de tempos em tempos (só transform). */
+.q-inicio__face::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  animation: q-inicio-brilho 4.2s ease-in-out 1.4s infinite;
+  pointer-events: none;
+}
+@keyframes q-inicio-brilho {
+  0%,
+  55% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(380%) skewX(-18deg);
+  }
+}
+.q-inicio__cta::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 5px;
+  border-radius: inherit;
+  border: 2px solid #16a34a;
+  opacity: 0;
+  pointer-events: none;
+  animation: q-inicio-anel 2.6s ease-out 1.2s infinite;
+}
+@keyframes q-inicio-anel {
+  0% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.03, 1.18);
+  }
+}
+@media (hover: hover) {
+  .q-inicio__cta:hover .q-inicio__face {
+    filter: brightness(1.07);
+  }
+}
+.q-inicio__cta:active .q-inicio__face {
+  transform: translateY(4px);
+}
+.q-inicio__nota {
+  margin: 12px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--q-mudo);
+}
+.q-inicio__credito {
+  margin: auto 0 0;
+  padding-top: 18px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--q-mudo);
+}
+.q-inicio__credito b {
+  font-weight: 700;
+  color: var(--q-suave);
+}
+/* Celular baixo (iPhone SE e parecidos): título e foto menores para o botão
+   continuar na primeira tela. */
+@media (max-height: 700px) {
+  .q-inicio__titulo {
+    font-size: clamp(22px, 6.4vw, 28px);
+  }
+  .q-inicio__foto {
+    width: min(100%, 38vh);
+    margin: 12px 0;
+  }
+  .q-inicio__sub {
+    margin-bottom: 12px;
+    font-size: 15px;
+  }
+  .q-inicio__face {
+    min-height: 54px;
+    padding-block: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .q-inicio__face::after,
+  .q-inicio__cta::before {
+    animation: none;
+  }
 }
 .q-pergunta {
   margin: 0 0 14px;
@@ -1129,9 +1308,6 @@ button.quiz__voltar:active {
   }
   .quiz--pergunta .quiz__tela {
     padding-top: 36px;
-  }
-  .q-abertura__img {
-    max-height: 440px;
   }
 }
 

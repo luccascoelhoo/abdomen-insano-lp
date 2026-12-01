@@ -46,7 +46,14 @@ export function CtaButton({
   const montarLink = useCallback(() => {
     const utm = lerUtm();
     // Primeira parada depois do pagamento: upsell, se estiver pronto (lib/funil).
-    const returnUrl = `${origemPosCompra(window.location.origin, window.location.hostname)}${destinoPosCompra()}`;
+    // Do subdomínio do quiz a volta é para o www; o `localStorage` não atravessa os
+    // dois endereços, então os UTMs vão na própria URL de volta (senão a venda do
+    // upsell perderia a origem do anúncio).
+    const origemFunil = origemPosCompra(window.location.origin, window.location.hostname);
+    const returnUrl = anexarParametros(
+      `${origemFunil}${destinoPosCompra()}`,
+      origemFunil === window.location.origin ? {} : (utm as Record<string, string>),
+    );
     return anexarParametros(oferta.checkoutUrl, {
       ...utm,
       ...lerCookiesDoPixel(),

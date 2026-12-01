@@ -1,10 +1,11 @@
 // Confere que o mapeamento do quiz (`cadastroDoApp` / `montarPayload`, em
-// src/components/quiz/motor.ts) só produz chaves e valores que o cadastro do
+// src/components/quiz/calculos.ts) só produz chaves e valores que o cadastro do
 // app aceita (a lista de src/app/api/quiz/validar.ts, tirada do Flammer).
 //
-//   node --experimental-strip-types scripts/checar-quiz.mjs
+//   npm run checar
 //
-// (No Node 23.6+ a flag é dispensável.) Sem framework de teste: falhou, sai 1.
+// (= node --import ./scripts/resolver-ts.mjs scripts/checar-quiz.mjs; o
+// resolver acha os imports sem extensão.) Sem framework de teste: falhou, sai 1.
 
 import assert from 'node:assert/strict';
 import { cadastroDoApp, montarPayload } from '../src/components/quiz/calculos.ts';
@@ -65,6 +66,7 @@ caso('amostra completa passa inteira pela validação', () => {
   assert.deepEqual(app.workout_focus, ['Abdômen']);
   assert.ok(app.weekly_pace_kg >= 0.05 && app.weekly_pace_kg <= 0.5, `ritmo ${app.weekly_pace_kg}`);
   assert.equal(dados.email, 'joao.pedro@exemplo.com');
+  assert.equal(app.aspiration, 'body');
   assert.deepEqual(Object.keys(dados.extras).sort(), ['aspiracoes', 'faixaIdade', 'fisico', 'jaTentou', 'objetivo', 'sono']);
 });
 
@@ -105,11 +107,36 @@ caso('todas as opções "→ app" do roteiro são aceitas', () => {
   for (const [chave, valores] of Object.entries(opcoes)) {
     for (const v of valores) confereAceito({ ...base, [chave]: v }, `${chave}=${v}`);
   }
+  for (const v of ['body', 'healthy', 'energy', 'motivation']) {
+    const { app } = confereAceito({ ...base, aspiracoes: [v] }, `aspiracoes=[${v}]`);
+    assert.equal(app.aspiration, v);
+  }
   for (const s of ['tiktok', 'youtube', 'google', 'facebook', '', 'newsletter']) {
     confereAceito(base, `utm_source=${s}`);
     const app = cadastroDoApp(base, { utm_source: s });
     assert.ok(['instagram', 'tiktok', 'youtube', 'google', 'outro'].includes(app.discovery_source));
   }
+});
+
+caso('objetivo com várias marcadas: app leva a primeira na ordem da tela, extras levam todas', () => {
+  const { app, dados } = confereAceito({ ...base, aspiracoes: ['motivation', 'energy', 'healthy'] }, 'várias');
+  assert.equal(app.aspiration, 'healthy');
+  assert.deepEqual(dados.extras.aspiracoes, ['motivation', 'energy', 'healthy']);
+  const todas = confereAceito({ ...base, aspiracoes: ['energy', 'body', 'motivation', 'healthy'] }, 'todas');
+  assert.equal(todas.app.aspiration, 'body');
+});
+
+caso('progresso salvo no formato antigo (aspiracao em texto) ainda vira aspiration', () => {
+  const semLista = { ...base };
+  delete semLista.aspiracoes;
+  const { app, dados } = confereAceito({ ...semLista, aspiracao: 'energy' }, 'antigo');
+  assert.equal(app.aspiration, 'energy');
+  assert.equal(dados.extras.aspiracao, undefined);
+});
+
+caso('objetivo sem nenhuma marcada não manda aspiration', () => {
+  const { app } = confereAceito({ ...base, aspiracoes: [] }, 'vazio');
+  assert.equal(app.aspiration, undefined);
 });
 
 caso('quiz parcial (sem números nem nascimento) continua válido', () => {
