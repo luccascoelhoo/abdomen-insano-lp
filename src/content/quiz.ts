@@ -42,14 +42,24 @@ const textoObstaculo: Record<string, string> = {
 export const telasQuiz: Tela[] = [
   /* ============================ BLOCO 1 — SEU CORPO ============================ */
   {
-    k: 'abertura',
+    // Capa (referência: a de uma tela só do quiz do Time Híbrido): promessa,
+    // foto e UM botão. A copy vem da página de vendas (heroV2) e só afirma o
+    // que ela já afirma. As perguntas começam na tela seguinte.
+    k: 'inicio',
     bloco: 1,
-    chave: 'faixaIdade',
     // Mesma copy do topo da página de vendas (heroV2): corrigir lá corrige aqui.
     titulo: `**${heroV2.tituloDestaque}** ${heroV2.tituloResto}`,
-    sub: heroV2.sub,
-    pergunta: 'Pra começar: qual a sua idade?',
+    sub: 'Responda em 2 minutos e receba o seu **Plano Capa Zero** de 42 dias.',
     img: '/img/hero-quiz-2.webp',
+    botao: 'Iniciar o desafio',
+    nota: 'Leva cerca de 2 minutos',
+    credito: 'Desafio idealizado por **Igor Correa**',
+  },
+  {
+    k: 'lista',
+    bloco: 1,
+    chave: 'faixaIdade',
+    titulo: 'Pra começar: qual a sua idade?',
     opcoes: opcoes([['18-24', '18 a 24'], ['25-34', '25 a 34'], ['35-44', '35 a 44'], ['45+', '45 ou mais']]),
   },
   {
@@ -414,7 +424,10 @@ export const telasQuiz: Tela[] = [
     maxDias: 730,
   },
   {
-    k: 'multi', // → app: aspiration (a primeira da ordem body, healthy, energy, motivation); todas vão nos extras
+    // Múltipla escolha (pedido do Igor). → app: aspiration recebe UMA, a primeira
+    // marcada na ordem desta lista (`ORDEM_ASPIRACAO` em calculos.ts); a lista
+    // inteira vai nos extras (`aspiracoes`). Mudou a ordem aqui, muda lá.
+    k: 'multi',
     bloco: 5,
     chave: 'aspiracoes',
     titulo: 'O que você mais quer com o desafio?',
@@ -522,6 +535,13 @@ export const textosResultado = {
     sub: 'As 3 engrenagens rodando juntas por 42 dias, ajustadas pra você:',
   },
   oferta: {
+    /**
+     * Preço riscado SÓ do quiz (a página de vendas continua com o R$ 299 de
+     * `ofertaV2.card.precoDe`). Contra os R$ 64 à vista dá 50%: os 79% do
+     * R$ 299 pareceram exagerados no teste do time (19/11/2026). O percentual
+     * nunca é escrito à mão, sai da conta em `lib/desconto.ts`.
+     */
+    precoDe: 'R$127',
     titulo: 'Comece o seu desafio hoje',
     lembreteEmail: 'Na compra, use o e-mail',
   },
