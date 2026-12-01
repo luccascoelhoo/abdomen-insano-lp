@@ -73,7 +73,6 @@ const dataISO = (d) => d.toISOString().slice(0, 10);
 /** Uma resposta sorteada para a tela, no formato que o componente grava. */
 function respostaPara(tela) {
   switch (tela.k) {
-    case 'abertura':
     case 'cards':
     case 'lista':
       return { [tela.chave]: sortear(tela.opcoes).v };
@@ -100,7 +99,7 @@ function respostaPara(tela) {
 /** Todo texto que a tela mostra com estas respostas. */
 function textosDaTela(tela, r) {
   const t = [];
-  for (const campo of ['titulo', 'sub', 'pergunta', 'botao', 'aviso', 'destaque']) {
+  for (const campo of ['titulo', 'sub', 'pergunta', 'botao', 'aviso', 'destaque', 'nota', 'credito']) {
     if (tela[campo] !== undefined) t.push([campo, texto(tela[campo], r)]);
   }
   for (const [i, l] of (tela.linhas ?? []).entries()) t.push([`linhas[${i}]`, texto(l, r)]);
@@ -291,6 +290,13 @@ caso('trocar o compromisso para "nenhum" tira a data do evento', () => {
   assert.ok(nenhum, 'opção sem evento não encontrada');
   const r = semRespostasOcultas(telasQuiz, { evento: nenhum.v, dataEvento: '2027-01-10' });
   assert.equal(r.dataEvento, undefined);
+});
+
+caso('a primeira tela é a capa (sem pergunta) e a idade vem logo depois', () => {
+  assert.equal(telasQuiz[0].k, 'inicio');
+  assert.ok(telasQuiz[0].botao && telasQuiz[0].img, 'capa sem botão ou foto');
+  assert.equal(telasQuiz[1].chave, 'faixaIdade');
+  assert.deepEqual(telasQuiz[1].opcoes.map((o) => o.v), ['18-24', '25-34', '35-44', '45+']);
 });
 
 caso('cada chave de resposta pertence a uma tela só', () => {

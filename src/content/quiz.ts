@@ -42,14 +42,24 @@ const textoObstaculo: Record<string, string> = {
 export const telasQuiz: Tela[] = [
   /* ============================ BLOCO 1 — SEU CORPO ============================ */
   {
-    k: 'abertura',
+    // Capa (referência: a de uma tela só do quiz do Time Híbrido): promessa,
+    // foto e UM botão. A copy vem da página de vendas (heroV2) e só afirma o
+    // que ela já afirma. As perguntas começam na tela seguinte.
+    k: 'inicio',
     bloco: 1,
-    chave: 'faixaIdade',
     // Mesma copy do topo da página de vendas (heroV2): corrigir lá corrige aqui.
     titulo: `**${heroV2.tituloDestaque}** ${heroV2.tituloResto}`,
-    sub: heroV2.sub,
-    pergunta: 'Pra começar: qual a sua idade?',
+    sub: 'Responda em 2 minutos e receba o seu **Plano Capa Zero** de 42 dias.',
     img: '/img/hero-quiz-2.webp',
+    botao: 'Iniciar o desafio',
+    nota: 'Leva cerca de 2 minutos',
+    credito: 'Desafio idealizado por **Igor Correa**',
+  },
+  {
+    k: 'lista',
+    bloco: 1,
+    chave: 'faixaIdade',
+    titulo: 'Pra começar: qual a sua idade?',
     opcoes: opcoes([['18-24', '18 a 24'], ['25-34', '25 a 34'], ['35-44', '35 a 44'], ['45+', '45 ou mais']]),
   },
   {

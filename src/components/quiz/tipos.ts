@@ -30,15 +30,17 @@ interface Base {
   quando?: (r: Respostas) => boolean;
 }
 
-/** Abertura: título grande + opções de resposta logo na primeira tela. */
-export interface TelaAbertura extends Base {
-  k: 'abertura';
-  chave: string;
+/** Capa do quiz: promessa, foto e o botão de iniciar. Não faz pergunta. */
+export interface TelaInicio extends Base {
+  k: 'inicio';
   titulo: Texto;
   sub: Texto;
-  pergunta: string;
-  opcoes: Opcao[];
   img: string;
+  botao: string;
+  /** Nota logo abaixo do botão (ex.: tempo que leva). */
+  nota?: Texto;
+  /** Linha de autoria no rodapé da capa. */
+  credito?: Texto;
 }
 
 /** Escolha única com foto em cada opção (grade 2x2). */
@@ -182,7 +184,7 @@ export interface TelaOferta extends Base {
 }
 
 export type Tela =
-  | TelaAbertura
+  | TelaInicio
   | TelaCards
   | TelaLista
   | TelaMulti
