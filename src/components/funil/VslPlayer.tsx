@@ -1,6 +1,5 @@
 'use client';
 
-import dynamic from 'next/dynamic';
 import { useEffect, useRef } from 'react';
 import type { Vsl } from '@/content/desafio';
 
@@ -194,15 +193,10 @@ function VslVturb({ vsl }: { vsl: Vsl }) {
 }
 
 /**
- * VSL do funil: nosso player quando `vsl.proprio` está preenchido, VTurb
- * caso contrário (troca por página, em content/desafio.ts).
+ * VSL do funil: sempre a VTurb. O player próprio (Player Insano) saiu deste
+ * repositório em 02/12/2026 — mora agora em
+ * SI-Treinamentos/flameer-player, como projeto à parte.
  */
-/**
- * O player próprio (hls.js, marcos, métricas) só é baixado nas páginas que usam
- * `vsl.proprio`; quem segue no VTurb não paga nada por ele.
- */
-const VslProprio = dynamic(() => import('./VslProprio').then((m) => m.VslProprio));
-
 export function VslPlayer({ vsl }: { vsl: Vsl }) {
-  return vsl.proprio ? <VslProprio vsl={vsl} proprio={vsl.proprio} /> : <VslVturb vsl={vsl} />;
+  return <VslVturb vsl={vsl} />;
 }
