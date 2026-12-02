@@ -103,35 +103,38 @@ Visão geral (o código do funil ganha uma opção `fonte`):
 3. Copiar os tempos de revelação dos botões do VTurb para `marcos`. São
    segundos de **conteúdo**, como no VTurb: a velocidade (1,2x) não muda os
    números.
-4. Métricas: aplicar `supabase/player_eventos.sql` e ligar `PLAYER_GRAVAR=1` na
-   Vercel (com as variáveis do Supabase já existentes).
+4. Métricas: ligar `METRICS_WORKER_URL` e `METRICS_WORKER_SECRET` na Vercel
+   (abaixo).
 5. Comparar conversão por alguns dias. Para voltar, `fonte: 'vturb'`.
 
 ## 4. Métricas
 
-`POST /api/player` recebe o `LotePlayer` (via `navigator.sendBeacon`):
+Decisão de 01/12/2026: as métricas do player **não ficam no Supabase do
+app** (que guarda dado de aluno — saúde, treino). Ficam num serviço à parte,
+um Worker + D1 na Cloudflare, no repositório
+[`SI-Treinamentos/flameer-player`](https://github.com/SI-Treinamentos/flameer-player)
+(`infra/video-worker`), que também entrega os vídeos. `supabase/player_eventos.sql`
+deste repositório é **histórico**: nunca foi aplicado, e não vai ser.
+
+`POST /api/player` recebe o `LotePlayer` (via `navigator.sendBeacon`) e
+repassa para o Worker:
 
 - Corpo como **string** (vira `text/plain`, sem preflight); até 200 eventos e
   32 KB por lote. Mandar a cada ~15–30 s e no `pagehide`.
 - Valida origem (só o nosso site), formato de cada campo e limita 60 lotes por
   minuto por IP (em memória, por instância). Responde sempre 204.
-- Grava só com `PLAYER_GRAVAR=1`: uma linha por evento em
-  `public.player_eventos`. **Sem IP e sem user agent.**
-- Privacidade: apagar eventos com mais de 90 dias (query no topo do SQL).
+- Repassa só com `METRICS_WORKER_URL` e `METRICS_WORKER_SECRET` configurados
+  na Vercel (o segredo é o mesmo que o Worker recebeu com
+  `wrangler secret put`). Sem IP e sem user agent — a sessão é um id
+  aleatório do player.
+- `METRICS_PROJETO` (opcional, padrão `abdomen-insano`) identifica este site
+  nas métricas: o Worker atende mais de um projeto.
+- Privacidade: o próprio Worker apaga sessões com mais de 90 dias (cron
+  dele, ver `ROADMAP.md` do `flameer-player`).
 
-### Ler a retenção
-
-No SQL editor do Supabase:
-
-```sql
-select * from public.player_retencao('vsl-downsell', now() - interval '7 days');
-```
-
-Uma linha por bloco de 5 s: `sessoes_com_som` (quantas chegaram ali **com
-som**), `pct_dos_com_som` (a curva clássica de VSL: % de quem ligou o som),
-`pct_do_total` (% de todas as visitas) e `pct_som` (% das visitas que ligaram o
-som — igual em todas as linhas). A função só roda com a service role; pelo
-servidor: `supabaseAdmin().rpc('player_retencao', { video, desde })`.
+A aba **Player** do painel (`/quiz/painel/player`) lê pelo mesmo Worker
+(`src/lib/painel/player.ts`), com o mesmo segredo. Sem as duas env vars, ela
+mostra o aviso do que falta ligar em vez de erro.
 
 ### No painel
 

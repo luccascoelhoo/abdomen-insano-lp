@@ -1,14 +1,15 @@
-import { supabaseAdmin, supabaseConfigured } from '@/lib/supabase';
 import { downsell, upsell } from '@/content/desafio';
 import { desde, ErroDoPainel } from './dados';
 
 /**
  * Leitura das métricas do Player Insano para a aba "Player" do painel.
- * Só servidor, pela service role, pelas funções de `supabase/player_eventos.sql`
- * (`player_resumo`, `player_retencao`, `player_variantes`).
+ * Só servidor, pelo serviço de métricas (Worker + D1 na Cloudflare, à parte
+ * do Supabase do app — ver `SI-Treinamentos/flameer-player`), com o mesmo
+ * segredo que `src/app/api/player/route.ts` usa para repassar os eventos.
  *
- * Enquanto o SQL não estiver aplicado no Supabase, a leitura volta como
- * `pendente` (e não como erro): a aba explica o que falta ligar.
+ * Enquanto `METRICS_WORKER_URL`/`METRICS_WORKER_SECRET` não estiverem
+ * configurados, a leitura volta como `pendente` (e não como erro): a aba
+ * explica o que falta ligar.
  */
 
 export type ResumoDoVideo = {
@@ -59,17 +60,25 @@ export function videosConhecidos(): Map<string, VideoConhecido> {
 
 /* ------------------------------------------------------------------ leitura */
 
-type ErroPg = { message: string; code?: string };
+const PENDENTE = 'O serviço de métricas do player (METRICS_WORKER_URL/METRICS_WORKER_SECRET) ainda não está configurado.';
+/** Mesmo valor que `src/app/api/player/route.ts` manda ao repassar: identifica este site no Worker. */
+const PROJETO = process.env.METRICS_PROJETO ?? 'abdomen-insano';
 
-/** Tabela ou função ainda não criada: o SQL do player não foi aplicado. */
-const faltaOSql = (e: ErroPg) =>
-  e.code === '42P01' || e.code === '42883' || e.code === 'PGRST202' || /does not exist|could not find the function/i.test(e.message);
+function metricsConfigurado(): boolean {
+  return Boolean(process.env.METRICS_WORKER_URL && process.env.METRICS_WORKER_SECRET);
+}
 
-const PENDENTE = 'O SQL do player (supabase/player_eventos.sql) ainda não foi aplicado no Supabase.';
-
-function banco() {
-  if (!supabaseConfigured()) throw new ErroDoPainel('Supabase não configurado neste ambiente.');
-  return supabaseAdmin();
+/** Chama um endpoint de leitura do Worker de métricas. `null` = ainda não configurado. */
+async function lerDoWorker(caminho: string, params: Record<string, string>): Promise<unknown[] | Record<string, unknown> | null> {
+  if (!metricsConfigurado()) return null;
+  const url = new URL(`${process.env.METRICS_WORKER_URL!.replace(/\/+$/, '')}/api/${caminho}`);
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+  const resposta = await fetch(url, {
+    headers: { authorization: `Bearer ${process.env.METRICS_WORKER_SECRET}` },
+    cache: 'no-store',
+  });
+  if (!resposta.ok) throw new ErroDoPainel(`serviço de métricas: HTTP ${resposta.status}`);
+  return resposta.json();
 }
 
 /** Número obrigatório: fora do formato vira erro na tela, nunca "NaN" com cara de número. */
@@ -87,11 +96,8 @@ function nOuNulo(linha: Record<string, unknown>, campo: string): number | null {
 }
 
 export async function lerResumoDoPlayer(dias: number): Promise<Leitura<ResumoDoVideo[]>> {
-  const { data, error } = await banco().rpc('player_resumo', { desde: desde(dias).toISOString() });
-  if (error) {
-    if (faltaOSql(error)) return { estado: 'pendente', motivo: PENDENTE };
-    throw new ErroDoPainel(`resumo do player: ${error.message}`);
-  }
+  const data = await lerDoWorker('resumo', { projeto: PROJETO, desde: desde(dias).toISOString() });
+  if (data === null) return { estado: 'pendente', motivo: PENDENTE };
   const linhas = (data ?? []) as Record<string, unknown>[];
   return {
     estado: 'ok',
@@ -107,21 +113,19 @@ export async function lerResumoDoPlayer(dias: number): Promise<Leitura<ResumoDoV
 }
 
 export async function lerDetalheDoVideo(video: string, dias: number): Promise<Leitura<DetalheDoVideo>> {
-  const db = banco();
-  const p = { video, desde: desde(dias).toISOString() };
-  const [r, v] = await Promise.all([db.rpc('player_retencao', p), db.rpc('player_variantes', p)]);
-  for (const res of [r, v]) {
-    if (res.error && faltaOSql(res.error)) return { estado: 'pendente', motivo: PENDENTE };
-  }
-  if (r.error) throw new ErroDoPainel(`retenção: ${r.error.message}`);
-  if (v.error) throw new ErroDoPainel(`variantes: ${v.error.message}`);
+  const p = { projeto: PROJETO, video, desde: desde(dias).toISOString() };
+  if (!metricsConfigurado()) return { estado: 'pendente', motivo: PENDENTE };
+  const [r, v] = await Promise.all([
+    lerDoWorker('retencao', p) as Promise<Record<string, unknown>>,
+    lerDoWorker('variantes', p) as Promise<Record<string, unknown>[]>,
+  ]);
 
-  const curva = ((r.data ?? []) as Record<string, unknown>[]).map((l) => ({
+  const curva = ((r.curva ?? []) as Record<string, unknown>[]).map((l) => ({
     segundo: n(l, 'segundo', 'retenção'),
     sessoes: n(l, 'sessoes_com_som', 'retenção'),
     pctDosComSom: nOuNulo(l, 'pct_dos_com_som') ?? 0,
   }));
-  const variantes = ((v.data ?? []) as Record<string, unknown>[]).map((l) => ({
+  const variantes = ((v ?? []) as Record<string, unknown>[]).map((l) => ({
     variante: String(l.variante),
     sessoes: n(l, 'sessoes', 'variantes'),
     pctSom: nOuNulo(l, 'pct_som') ?? 0,

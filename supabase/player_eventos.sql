@@ -1,9 +1,12 @@
 -- player_eventos: métricas de retenção do Player Insano (o nosso player de VSL,
 -- no lugar do VTurb). Uma linha por evento do player.
 --
--- NÃO APLICADA. Aplicar à mão no projeto Supabase compartilhado com o app,
--- pelo fluxo de migrations de lá, antes de ligar PLAYER_GRAVAR=1 na Vercel.
--- Detalhes em docs/player-insano.md.
+-- HISTÓRICO — NUNCA FOI APLICADO E NÃO VAI SER. Decisão de 01/12/2026: as
+-- métricas do player não ficam no banco do app (que guarda dado de aluno).
+-- O serviço de verdade é um Worker + D1 na Cloudflare, em
+-- SI-Treinamentos/flameer-player (infra/video-worker). Ver seção 4 de
+-- docs/player-insano.md. Este arquivo fica só como registro de como o
+-- desenho ficaria se tivesse ido para o Supabase.
 --
 -- Quem escreve: só a rota POST /api/player, pela service role, no servidor.
 -- Quem lê: só a service role (SQL editor do Supabase ou RPC no servidor),
