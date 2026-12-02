@@ -16,6 +16,15 @@ import type { PropsTela, TelaEmail as TelaEmailT } from '../tipos';
 import { BotaoContinuar } from './comum';
 
 const PRIVACIDADE = rodape.navegacao.find((l) => /privacidade/i.test(l.rotulo))?.href;
+const TERMOS = rodape.navegacao.find((l) => /termos/i.test(l.rotulo))?.href;
+
+/**
+ * Versão do texto de aceite dos termos mostrado abaixo do botão. Vai nas
+ * respostas (`extras.termos`) para o servidor gravar o aceite quando criar a
+ * conta do comprador: esse caminho pula o fim do onboarding do app, que é onde
+ * o aceite é gravado hoje. Mudou o texto, sobe a versão.
+ */
+const TERMOS_VERSAO = 'quiz-termos-v1';
 
 /** UTMs guardadas, só as que têm valor (o payload pede Record<string, string>). */
 function utmDoNavegador(): Record<string, string> {
@@ -48,7 +57,7 @@ export function TelaEmail({ tela, respostas, responder }: PropsTela<TelaEmailT>)
     setEnviando(true);
     const site = String(new FormData(e.currentTarget).get('site') ?? '');
     // O nome já veio da tela anterior (respostas.nome).
-    const valores = { email: m, aceiteEmail: aceite };
+    const valores = { email: m, aceiteEmail: aceite, termos: TERMOS_VERSAO };
     rastrear('Lead');
     // Sem `await`: a pessoa segue para o diagnóstico enquanto o cadastro viaja.
     enviarQuiz({
@@ -117,9 +126,13 @@ export function TelaEmail({ tela, respostas, responder }: PropsTela<TelaEmailT>)
         Ver o meu plano
       </BotaoContinuar>
 
-      {PRIVACIDADE && (
+      {TERMOS && PRIVACIDADE && (
         <p className="q-privacidade">
-          Saiba como usamos os seus dados na{' '}
+          Ao continuar, você aceita os{' '}
+          <a href={TERMOS} target="_blank" rel="noopener noreferrer">
+            Termos de Uso
+          </a>{' '}
+          e a{' '}
           <a href={PRIVACIDADE} target="_blank" rel="noopener noreferrer">
             Política de Privacidade
           </a>

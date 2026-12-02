@@ -27,6 +27,24 @@ type Linha = {
   lembrete_etapa: number;
 };
 
+/**
+ * Comprou? Olha as duas pontas: a tabela `compras` (aviso de venda do site) e
+ * `pending_provisions` (aviso de venda do app, que é o que libera o acesso).
+ * Só a do site não basta: em 22/10 ela estava vazia, e quem comprou continuaria
+ * recebendo lembrete de venda. A do app guarda o e-mail como veio da Cakto,
+ * então a busca ignora maiúsculas (com `%` e `_` escapados).
+ */
+async function comprou(email: string): Promise<boolean> {
+  if (await buscarCompraAprovadaPorEmail(email).catch(() => null)) return true;
+  const padrao = email.replace(/[\\%_]/g, (c) => '\\' + c);
+  const { data, error } = await supabaseAdmin().from('pending_provisions').select('email').ilike('email', padrao).limit(1);
+  if (error) {
+    console.error('[lembretes] consulta de venda do app falhou', { code: error.code });
+    return false;
+  }
+  return (data ?? []).length > 0;
+}
+
 export async function GET(request: Request) {
   // A Vercel manda `Authorization: Bearer <CRON_SECRET>` nas chamadas do cron.
   const segredo = process.env.CRON_SECRET;
@@ -66,7 +84,7 @@ export async function GET(request: Request) {
   const fila = [...((e1.data ?? []) as Linha[]), ...((e2.data ?? []) as Linha[])].slice(0, LOTE);
   const conta = { enviados: 0, compraram: 0, falhas: 0 };
   for (const l of fila) {
-    if (await buscarCompraAprovadaPorEmail(l.email).catch(() => null)) {
+    if (await comprou(l.email)) {
       await db.from('quiz_respostas').update({ lembrete_etapa: 9 }).eq('email', l.email);
       conta.compraram++;
       continue;

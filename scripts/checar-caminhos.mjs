@@ -32,7 +32,8 @@ import {
 import { validarCorpoQuiz } from '../src/app/api/quiz/validar.ts';
 import { emailPlano, emailLembrete } from '../src/lib/email/quiz-emails.ts';
 import { descontoPercentual, PRECO_REFERENCIA_CENTAVOS } from '../src/lib/desconto.ts';
-import { caminhoDaPagina, origemPosCompra, sckDaCompra, urlDaPaginaDoSck } from '../src/lib/pagina-de-origem.ts';
+import { caminhoDaPagina, origemPosCompra, sckDaCompra, sessaoDoSck, urlDaPaginaDoSck } from '../src/lib/pagina-de-origem.ts';
+import { LISTAS_DO_APP } from '../src/app/api/quiz/validar.ts';
 
 let falhas = 0;
 function caso(nome, fn) {
@@ -394,6 +395,43 @@ caso('pós-compra: do subdomínio do quiz o comprador volta ao funil do www', ()
   assert.equal(origemPosCompra('https://quiz.abdomeninsano.com.br', 'quiz.abdomeninsano.com.br'), 'https://www.abdomeninsano.com.br');
   assert.equal(origemPosCompra('https://www.abdomeninsano.com.br', 'www.abdomeninsano.com.br'), 'https://www.abdomeninsano.com.br');
   assert.equal(origemPosCompra('http://localhost:3000', 'localhost'), 'http://localhost:3000');
+});
+
+caso('compra pelo quiz leva a sessão no sck, e a contagem por página continua igual', () => {
+  const sessao = '3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90';
+  const sck = sckDaCompra('/quiz', 'quiz-oferta', sessao);
+  assert.equal(sck, `quiz__quiz-oferta__${sessao}`);
+  assert.equal(sessaoDoSck(sck), sessao);
+  assert.equal(urlDaPaginaDoSck(sck, 'https://www.abdomeninsano.com.br'), 'https://www.abdomeninsano.com.br/quiz');
+  assert.equal(sckDaCompra('/', 'v2-oferta'), 'home__v2-oferta');
+  assert.equal(sessaoDoSck('home__v2-oferta'), null);
+  assert.equal(sessaoDoSck('home__v2-oferta__' + sessao), null, 'sessão só vale em compra do quiz');
+  assert.equal(sckDaCompra('/quiz', 'quiz-oferta', 'X; drop'), 'quiz__quiz-oferta', 'sessão estranha não entra');
+  assert.equal(sessaoDoSck(sckDaCompra('/quiz', 'quiz-oferta', 'sem-sessao-ab12cd34ef')), 'sem-sessao-ab12cd34ef');
+});
+
+caso('lesões e restrições: telas do quiz com os valores exatos do app, e o app recebe', () => {
+  for (const [chave, campo] of [['lesoes', 'injuries'], ['restricoes', 'allergies']]) {
+    const tela = telasQuiz.find((t) => t.chave === chave);
+    assert.ok(tela && tela.k === 'multi', `tela ${chave}`);
+    assert.deepEqual(tela.opcoes.map((o) => o.v).sort(), [...LISTAS_DO_APP[campo]].sort(), `valores de ${chave}`);
+    const exclusivas = tela.opcoes.filter((o) => o.exclusiva).map((o) => o.v);
+    assert.deepEqual(exclusivas, [LISTAS_DO_APP[campo][0]], `só "nenhuma" é exclusiva em ${chave}`);
+    const marcadas = tela.opcoes.filter((o) => !o.exclusiva).slice(0, 2).map((o) => o.v);
+    const v = validarCorpoQuiz(montarPayload({ nome: 'Zé', email: 'ze@exemplo.com', [chave]: marcadas }, {}));
+    assert.ok(v.ok && v.descartados.length === 0, `payload de ${chave}: ${v.ok ? v.descartados : v.motivo}`);
+    assert.deepEqual(v.dados.app[campo], marcadas);
+    assert.equal(v.dados.extras[chave], undefined, `${chave} não duplica nos extras`);
+  }
+  const ruim = validarCorpoQuiz({ email: 'ze@exemplo.com', nome: 'Zé', app: { injuries: ['Nenhuma (Tô 100%)', 'Joelho'], allergies: ['Inventada'] } });
+  assert.ok(ruim.ok);
+  assert.deepEqual(ruim.descartados.sort(), ['app.allergies', 'app.injuries']);
+});
+
+caso('tela de e-mail: aceite dos termos vai nas respostas', () => {
+  const v = validarCorpoQuiz(montarPayload({ nome: 'Zé', email: 'ze@exemplo.com', termos: 'quiz-termos-v1' }, {}));
+  assert.ok(v.ok);
+  assert.equal(v.dados.extras.termos, 'quiz-termos-v1');
 });
 
 if (falhas) {

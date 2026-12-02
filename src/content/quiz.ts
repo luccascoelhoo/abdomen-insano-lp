@@ -1,6 +1,7 @@
 import type { Respostas, Tela } from '@/components/quiz/tipos';
 import { primeiroNome } from '@/components/quiz/calculos';
 import { heroV2 } from '@/content/lp-v2';
+import { LISTAS_DO_APP } from '@/app/api/quiz/validar';
 
 /**
  * Quiz "Plano Capa Zero" (`/quiz`) — formato "quiz sem VSL", só homens.
@@ -14,6 +15,16 @@ import { heroV2 } from '@/content/lp-v2';
 
 const img = (n: string) => `/img/quiz/${n}.webp`;
 const opcoes = (pares: [string, string][]) => pares.map(([v, rotulo]) => ({ v, rotulo }));
+
+/**
+ * Opções no valor EXATO do app (`LISTAS_DO_APP`), com a saída "nenhuma" (o
+ * primeiro item da lista do app) por último e exclusiva, como nas outras telas
+ * de marcar. `rotulos` troca só o texto mostrado.
+ */
+const opcoesDoApp = (lista: readonly string[], nenhuma: string, rotulos: Record<string, string> = {}) => [
+  ...lista.slice(1).map((v) => ({ v, rotulo: rotulos[v] ?? v })),
+  { v: lista[0], rotulo: nenhuma, exclusiva: true },
+];
 
 const lista = (v: unknown): string[] => (Array.isArray(v) ? v : []);
 const nuncaTentou = (r: Respostas) => r.tentou === 'nunca';
@@ -256,6 +267,16 @@ export const telasQuiz: Tela[] = [
       ['none', 'Prefiro sem cardio'],
     ]),
   },
+  {
+    // → app: injuries. Entra no quiz porque a conta do comprador nasce com o
+    // perfil do quiz e pula o onboarding do app, onde esta pergunta mora.
+    k: 'multi',
+    bloco: 3,
+    chave: 'lesoes',
+    titulo: 'Sente dor ou tem alguma lesão?',
+    sub: 'Marque tudo que se aplica: o treino respeita esses pontos',
+    opcoes: opcoesDoApp(LISTAS_DO_APP.injuries, 'Nenhuma, estou 100%', { Cervical: 'Cervical (pescoço)' }),
+  },
 
   /* ======================= BLOCO 4 — ROTINA E ALIMENTAÇÃO ======================= */
   {
@@ -278,6 +299,15 @@ export const telasQuiz: Tela[] = [
     chave: 'refeicoes',
     titulo: 'Quantas refeições você faz por dia?',
     opcoes: opcoes([['3', '3 refeições'], ['4', '4 refeições'], ['5', '5 refeições'], ['6', '6 refeições']]),
+  },
+  {
+    // → app: allergies. Mesmo motivo das lesões: a pergunta do app que o quiz cobre.
+    k: 'multi',
+    bloco: 4,
+    chave: 'restricoes',
+    titulo: 'Tem alguma restrição alimentar?',
+    sub: 'Marque tudo que se aplica: a dieta leva isso em conta',
+    opcoes: opcoesDoApp(LISTAS_DO_APP.allergies, 'Nenhuma restrição'),
   },
   {
     k: 'multi',
@@ -487,9 +517,9 @@ export const telasQuiz: Tela[] = [
     k: 'email',
     bloco: 6,
     titulo: 'O seu plano está pronto!',
-    sub: 'Pra onde mandamos o seu **Plano Capa Zero**?',
+    sub: 'Qual e-mail você vai usar na **compra**?',
     aviso:
-      'Use este mesmo e-mail na compra: é com ele que você entra no app e o seu plano já chega montado.',
+      'É com este e-mail que você entra no app, e o seu plano já chega montado lá dentro. Se você já usa o app, use o e-mail da sua conta.',
   },
   { k: 'diagnostico', bloco: 6 },
   { k: 'projecao', bloco: 6 },
