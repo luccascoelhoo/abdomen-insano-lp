@@ -53,6 +53,11 @@ export async function GET(request: Request) {
   if (!segredo || request.headers.get('authorization') !== `Bearer ${segredo}`) {
     return NextResponse.json({ ok: false }, { status: 401 });
   }
+  // Desligado por padrão (decisão de 03/12/2026) até o domínio de envio ser autenticado na Brevo.
+  // Para religar: QUIZ_LEMBRETES=ligado na Vercel (e redeploy).
+  if (process.env.QUIZ_LEMBRETES !== 'ligado') {
+    return NextResponse.json({ ok: true, motivo: 'desligado' });
+  }
   if (!supabaseConfigured() || !emailConfigurado()) {
     return NextResponse.json({ ok: true, motivo: 'nao_configurado' });
   }
