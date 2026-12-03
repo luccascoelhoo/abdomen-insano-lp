@@ -9,7 +9,7 @@ import { useMagnetico } from '@/components/ui/useMagnetico';
 import { usePreco } from '@/components/ui/Precos';
 import { caminhoDaPagina, origemPosCompra, sckDaCompra } from '@/lib/pagina-de-origem';
 import { anexarParametros, lerCookiesDoPixel, lerUtm } from '@/lib/utm';
-import { enviarEventoQuiz } from '@/lib/quiz-evento';
+import { enviarEventoQuiz, sessaoDoQuiz } from '@/lib/quiz-evento';
 
 type Props = {
   className?: string;
@@ -63,7 +63,11 @@ export function CtaButton({
       origem,
       // A Cakto devolve o `sck` no aviso de venda (e não devolve `origem`):
       // é por ele que a venda volta sabendo de qual página partiu.
-      sck: sckDaCompra(caminhoDaPagina(window.location.pathname, window.location.hostname), origem),
+      sck: (() => {
+        const caminho = caminhoDaPagina(window.location.pathname, window.location.hostname);
+        // Só a compra feita pelo quiz leva a sessão: nas outras páginas ela nem existe.
+        return sckDaCompra(caminho, origem, caminho === '/quiz' ? sessaoDoQuiz() : undefined);
+      })(),
     });
   }, [origem]);
 

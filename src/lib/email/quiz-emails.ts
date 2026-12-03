@@ -1,11 +1,11 @@
-import { chegadaNaMeta, nivelDaCapa, primeiroNome, projecao, travas } from '@/components/quiz/calculos';
+import { primeiroNome, travas } from '@/components/quiz/calculos';
 import type { Respostas } from '@/components/quiz/tipos';
-import { textosCapa } from '@/content/quiz';
 
 /**
- * E-mails do quiz (Plano Capa Zero). Só o que a página já promete: garantia
- * de 15 dias, menos de R$ 2 por dia, 2x na semana, Comunidade Anti Falhas.
- * Projeção sempre dita como estimativa, igual ao diagnóstico.
+ * E-mails do quiz: SÓ os 2 lembretes de venda, para quem fez o quiz e não
+ * comprou (decisão de 03/12/2026: não se manda plano por e-mail). Só o que a
+ * página já promete: garantia de 15 dias, menos de R$ 2 por dia, 2x na
+ * semana, Comunidade Anti Falhas.
  */
 
 export const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.abdomeninsano.com.br';
@@ -30,7 +30,6 @@ export function respostasDaLinha(l: {
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-const kg = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 
 function linkOferta(campanha: string): string {
   return `${BASE}/?utm_source=email&utm_medium=quiz&utm_campaign=${campanha}#oferta`;
@@ -58,68 +57,6 @@ function botao(texto: string, href: string): string {
 <a href="${href}" style="display:inline-block;padding:15px 28px;color:#111;font-weight:800;font-size:16px;text-decoration:none">${esc(texto)}</a></td></tr></table>`;
 }
 
-/* ------------------------------------------------------------ e-mail 1 */
-
-/** Resumo do diagnóstico, logo depois do quiz (é o que a tela promete). */
-export function emailPlano(r: Respostas, links: { confirmar: string | null; sair: string | null }) {
-  const nome = primeiroNome(r);
-  const capa = textosCapa.niveis[nivelDaCapa(r)];
-  const p = projecao(r);
-  const chegada = chegadaNaMeta(r);
-  const minhas = travas(r);
-
-  const projecaoTxt =
-    p && p.peso42 < p.pesoAtual
-      ? `<b>${kg(p.pesoAtual)} kg → ${kg(p.peso42)} kg</b> em 42 dias, no ritmo de ~${kg(p.ritmoKg)} kg por semana${
-          chegada ? `, e a meta de ${kg(p.pesoMeta)} kg em cerca de ${esc(chegada.texto)}` : ''
-        }. É uma estimativa: o resultado varia de pessoa pra pessoa.`
-      : 'O foco do seu plano é <b>tirar a capa de gordura e construir o abdômen</b>, sem mirar a balança.';
-
-  const travasHtml = minhas.length
-    ? `<p style="margin:22px 0 8px;font-weight:900">${
-        minhas.length === 1 ? 'O hábito que mais está escondendo o seu abdômen' : `Os ${minhas.length} hábitos que mais estão escondendo o seu abdômen`
-      }</p><ol style="margin:0;padding-left:20px">${minhas
-        .map(
-          (t) =>
-            `<li style="margin:0 0 10px"><b>${esc(t.titulo)}</b>: ${esc(t.texto)}<br><span style="color:#c2410c;font-weight:700">No plano:</span> ${esc(t.plano)}</li>`,
-        )
-        .join('')}</ol>`
-    : '';
-
-  const confirmarHtml = links.confirmar
-    ? `<div style="margin:24px 0 0;padding:16px;border:1px solid #ffd2b0;border-radius:12px;background:#fff7f1">
-<b>Quer receber dicas e lembretes do desafio?</b><br>Confirme o seu e-mail com um clique. Se não confirmar, você não recebe mais nada além deste.
-${botao('Confirmar o meu e-mail', links.confirmar)}</div>`
-    : '';
-
-  const corpo = `<p style="margin:0 0 14px;font-size:20px;font-weight:900">${nome ? esc(nome) + ', o' : 'O'} seu Plano Capa Zero está pronto</p>
-<p style="margin:0 0 14px">A sua capa de gordura é <b>${esc(capa.rotulo)}</b>. ${capa.texto.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')}</p>
-<p style="margin:0 0 14px">${projecaoTxt}</p>
-${travasHtml}
-<p style="margin:22px 0 0">O Desafio Abdômen Insano ataca tudo isso em 42 dias: alimentação calculada pro seu corpo, treino de abdômen com sobrecarga progressiva (dá resultado com 2x na semana) e a sua evolução registrada no app.</p>
-${botao('Começar o meu desafio', linkOferta('plano'))}
-<p style="margin:0;font-size:14px;color:#555">Garantia de 15 dias. Use este mesmo e-mail na compra: é com ele que você entra no app.</p>
-${confirmarHtml}`;
-
-  const texto = [
-    `${nome ? nome + ', o' : 'O'} seu Plano Capa Zero está pronto.`,
-    `Capa de gordura: ${capa.rotulo}.`,
-    p && p.peso42 < p.pesoAtual ? `Estimativa em 42 dias: ${kg(p.pesoAtual)} kg -> ${kg(p.peso42)} kg.` : '',
-    ...minhas.map((t) => `- ${t.titulo}: ${t.texto} No plano: ${t.plano}`),
-    `Começar: ${linkOferta('plano')}`,
-    links.confirmar ? `Confirme seu e-mail para receber dicas: ${links.confirmar}` : '',
-    links.sair ? `Sair da lista: ${links.sair}` : '',
-  ]
-    .filter(Boolean)
-    .join('\n');
-
-  return {
-    assunto: `${nome ? nome + ', o' : 'O'} seu Plano Capa Zero está pronto`,
-    html: moldura({ preheader: `Capa ${capa.rotulo.toLowerCase()} e o que está segurando o seu abdômen.`, corpo, linkSair: links.sair }),
-    texto,
-  };
-}
-
 /* ------------------------------------------------------- lembretes 1 e 2 */
 
 /** Só para quem confirmou o e-mail e não comprou. Etapa 1: +1 dia; etapa 2: +3 dias. */
@@ -129,7 +66,7 @@ export function emailLembrete(etapa: 1 | 2, r: Respostas, linkSair: string) {
   const ola = nome ? `${esc(nome)}, ` : '';
   if (etapa === 1) {
     const corpo = `<p style="margin:0 0 14px;font-size:20px;font-weight:900">${ola}o seu plano ainda está te esperando</p>
-<p style="margin:0 0 14px">Ontem você montou o seu Plano Capa Zero.${
+<p style="margin:0 0 14px">Você montou o seu Plano Capa Zero.${
       trava ? ` A sua maior trava hoje é <b>${esc(trava.titulo.toLowerCase())}</b>, e o plano foi montado pra resolver isso.` : ''
     }</p>
 <p style="margin:0 0 14px">São 42 dias, <b>por menos de R$ 2 por dia</b>, com acesso na hora ao app, treino que cabe em 2x na semana e a Comunidade Anti Falhas te puxando nos dias difíceis.</p>

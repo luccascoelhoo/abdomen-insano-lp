@@ -8,9 +8,11 @@ import { assinar } from '@/lib/email/token';
 /**
  * Lembretes do quiz, chamados 1x por dia pelo cron da Vercel (vercel.json).
  *
- * Só para quem marcou o aceite E confirmou pelo link (dupla confirmação) E
- * não comprou. Etapa 1: 20 h depois do quiz. Etapa 2: 2 dias depois da 1.
- * Quem comprou sai da fila (lembrete_etapa = 9). Lote limitado por execução
+ * Só para quem fez o quiz, não saiu da lista (`aceite_email`) e não comprou:
+ * não há mais confirmação por e-mail, o aviso da tela é o aceite. A Cakto não
+ * manda nada a quem desiste do checkout, então estes lembretes são o único
+ * contato. Etapa 1: de 20 h a 3 dias depois do quiz. Etapa 2: 2 dias depois da 1.
+ * Quem comprou sai da fila (lembrete_etapa = 9), olhando `compras` e `pending_provisions`. Lote limitado por execução
  * para caber no limite diário da Brevo.
  */
 export const runtime = 'nodejs';
@@ -26,6 +28,24 @@ type Linha = {
   extras: Record<string, unknown> | null;
   lembrete_etapa: number;
 };
+
+/**
+ * Comprou? Olha as duas pontas: a tabela `compras` (aviso de venda do site) e
+ * `pending_provisions` (aviso de venda do app, que é o que libera o acesso).
+ * Só a do site não basta: em 22/10 ela estava vazia, e quem comprou continuaria
+ * recebendo lembrete de venda. A do app guarda o e-mail como veio da Cakto,
+ * então a busca ignora maiúsculas (com `%` e `_` escapados).
+ */
+async function comprou(email: string): Promise<boolean> {
+  if (await buscarCompraAprovadaPorEmail(email).catch(() => null)) return true;
+  const padrao = email.replace(/[\\%_]/g, (c) => '\\' + c);
+  const { data, error } = await supabaseAdmin().from('pending_provisions').select('email').ilike('email', padrao).limit(1);
+  if (error) {
+    console.error('[lembretes] consulta de venda do app falhou', { code: error.code });
+    return false;
+  }
+  return (data ?? []).length > 0;
+}
 
 export async function GET(request: Request) {
   // A Vercel manda `Authorization: Bearer <CRON_SECRET>` nas chamadas do cron.
@@ -45,15 +65,16 @@ export async function GET(request: Request) {
       .from('quiz_respostas')
       .select(campos)
       .eq('aceite_email', true)
-      .not('aceite_email_confirmado_em', 'is', null)
       .eq('lembrete_etapa', 0)
-      .lte('criado_em', new Date(agora - 20 * H).toISOString())
+      // Pela ÚLTIMA vez que fez o quiz (`atualizado_em`), entre 20 h e 3 dias: lead antigo
+      // não recebe lembrete de um quiz de semanas atrás (e quem refaz o quiz volta à fila).
+      .lte('atualizado_em', new Date(agora - 20 * H).toISOString())
+      .gte('atualizado_em', new Date(agora - 72 * H).toISOString())
       .limit(LOTE),
     db
       .from('quiz_respostas')
       .select(campos)
       .eq('aceite_email', true)
-      .not('aceite_email_confirmado_em', 'is', null)
       .eq('lembrete_etapa', 1)
       .lte('lembrete_em', new Date(agora - 44 * H).toISOString())
       .limit(LOTE),
@@ -66,7 +87,7 @@ export async function GET(request: Request) {
   const fila = [...((e1.data ?? []) as Linha[]), ...((e2.data ?? []) as Linha[])].slice(0, LOTE);
   const conta = { enviados: 0, compraram: 0, falhas: 0 };
   for (const l of fila) {
-    if (await buscarCompraAprovadaPorEmail(l.email).catch(() => null)) {
+    if (await comprou(l.email)) {
       await db.from('quiz_respostas').update({ lembrete_etapa: 9 }).eq('email', l.email);
       conta.compraram++;
       continue;

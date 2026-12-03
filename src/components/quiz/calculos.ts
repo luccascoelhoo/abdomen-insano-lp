@@ -404,6 +404,11 @@ export function cadastroDoApp(r: Respostas, utm: Record<string, string>): Payloa
   for (const [quiz, campo] of diretos) if (s(quiz)) app[campo] = s(quiz)!;
   const aspiracao = aspiracaoDoApp(r);
   if (aspiracao) app.aspiration = aspiracao;
+  // Lesões e restrições: o quiz grava os valores exatos do app (`LISTAS_DO_APP`).
+  for (const [quiz, campo] of [['lesoes', 'injuries'], ['restricoes', 'allergies']] as const) {
+    const v = r[quiz];
+    if (Array.isArray(v) && v.length > 0) app[campo] = (v as string[]).slice();
+  }
   if (s('experiencia')) app.training_level = NIVEL_TREINO[s('experiencia')!] ?? 'beginner';
   app.discovery_source = origemDoApp(utm.utm_source);
   return app;
@@ -417,7 +422,7 @@ export function cadastroDoApp(r: Respostas, utm: Record<string, string>): Payloa
 const CHAVES_DO_APP = new Set([
   'nome', 'email', 'aceiteEmail', 'nascimento', 'altura', 'peso', 'pesoDesejado',
   'experiencia', 'frequencia', 'local', 'tempoTreino', 'cardio', 'rotina', 'refeicoes',
-  'obstaculo', 'aspiracao',
+  'obstaculo', 'aspiracao', 'lesoes', 'restricoes',
 ]);
 
 export function montarPayload(r: Respostas, utm: Record<string, string>, site = ''): PayloadQuiz {

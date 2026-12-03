@@ -70,6 +70,17 @@ const FOCOS_DO_APP = [
   'Abdômen',
 ] as const;
 
+/**
+ * Lesões e restrições alimentares, na grafia exata do app (`INJURIES_LIST` e
+ * `RESTRICTIONS_LIST` no iOS `OnboardingView.swift`; o Android usa as mesmas).
+ * O primeiro item é a saída exclusiva ("nenhuma"); o banco o tira sozinho
+ * (`filtrar_nenhum` em `handle_new_user`). O quiz usa estas mesmas listas.
+ */
+export const LISTAS_DO_APP = {
+  injuries: ['Nenhuma (Tô 100%)', 'Lombar', 'Joelho', 'Ombro', 'Punho', 'Cervical', 'Tornozelo'],
+  allergies: ['Nenhuma', 'Lactose', 'Glúten', 'Vegano', 'Vegetariano', 'Amendoim', 'Camarão', 'Soja', 'Ovo'],
+} as const;
+
 /** Toda chave que `app` pode ter. O resto é descartado. */
 export const CHAVES_APP_PERMITIDAS: ReadonlySet<string> = new Set([
   ...Object.keys(ENUMS_DO_APP),
@@ -79,6 +90,8 @@ export const CHAVES_APP_PERMITIDAS: ReadonlySet<string> = new Set([
   'birth_month',
   'birth_day',
   'workout_focus',
+  'injuries',
+  'allergies',
 ]);
 
 /** O app exige 18 anos (`PassosDoCorpo.kt`). 100 é teto de sanidade. */
@@ -195,6 +208,17 @@ function validarApp(bruto: unknown, descartados: string[]): CorpoQuizValido['app
       const exclusivoMisturado = focos.includes('Corpo Equilibrado') && focos.length > 1;
       if (focos.length > 0 && validos.length === lista.length && !exclusivoMisturado) app.workout_focus = focos;
       else descartados.push('app.workout_focus');
+    } else if (k === 'injuries' || k === 'allergies') {
+      const aceitos: readonly string[] = LISTAS_DO_APP[k];
+      const lista: unknown[] = Array.isArray(v) ? v : [];
+      const validos = lista
+        .map((x) => (typeof x === 'string' ? x.normalize('NFC') : ''))
+        .filter((x) => aceitos.includes(x));
+      const itens = [...new Set(validos)];
+      // "Nenhuma" é exclusiva no app, como "Corpo Equilibrado" no foco.
+      const exclusivoMisturado = itens.includes(aceitos[0]) && itens.length > 1;
+      if (itens.length > 0 && validos.length === lista.length && !exclusivoMisturado) app[k] = itens;
+      else descartados.push(`app.${k}`);
     }
     // birth_* são validados juntos, abaixo.
   }

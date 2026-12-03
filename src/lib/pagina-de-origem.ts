@@ -55,10 +55,28 @@ function slugDoCaminho(caminho: string): string {
   return slug && SLUG_VALIDO.test(slug) ? slug : SLUG_HOME;
 }
 
-/** O `sck` que o botão de compra manda ao checkout. */
-export function sckDaCompra(caminho: string, origem: string): string {
+/**
+ * O `sck` que o botão de compra manda ao checkout. Na compra feita pelo quiz,
+ * leva também a sessão do quiz como terceiro pedaço
+ * (`quiz__quiz-oferta__<sessão>`): a Cakto devolve o `sck` no aviso de venda,
+ * e é por ele que o servidor acha as respostas de quem comprou mesmo com outro
+ * e-mail. Quem lê o `sck` só olha o primeiro pedaço, então isso não muda a
+ * contagem por página.
+ */
+export function sckDaCompra(caminho: string, origem: string, sessao?: string): string {
   const botao = origem.toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 40);
-  return `${slugDoCaminho(caminho)}${SEPARADOR}${botao}`;
+  const base = `${slugDoCaminho(caminho)}${SEPARADOR}${botao}`;
+  const s = (sessao ?? '').toLowerCase();
+  return s && SESSAO_VALIDA.test(s) ? `${base}${SEPARADOR}${s}` : base;
+}
+
+/** A sessão do quiz (UUID, ou o "sem-sessao-…" de quando não há sessionStorage). */
+const SESSAO_VALIDA = /^[a-z0-9-]{8,40}$/;
+
+/** A sessão do quiz que veio no `sck`, ou null (`sck` de outra página ou sem sessão). */
+export function sessaoDoSck(sck: string | null | undefined): string | null {
+  const [pagina, , sessao] = (sck ?? '').split(SEPARADOR);
+  return pagina === 'quiz' && sessao && SESSAO_VALIDA.test(sessao) ? sessao : null;
 }
 
 /**
