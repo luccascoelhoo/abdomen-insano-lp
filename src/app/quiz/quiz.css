@@ -1311,6 +1311,37 @@ button.quiz__voltar:active {
   }
 }
 
+/* ---------- computador: telas de pergunta ---------- */
+/* No celular a tela ocupa a altura toda e o botão fica preso ao rodapé, como no app.
+   No computador isso deixava uma coluna estreita colada no topo e o botão lá embaixo,
+   longe da pergunta. Aqui o bloco (pergunta + botão) fica centrado na altura, um pouco
+   mais largo, e o botão vem logo depois do conteúdo. Nada muda abaixo de 900 px. */
+@media (min-width: 900px) and (min-height: 640px) {
+  .quiz--pergunta {
+    --q-col: 600px;
+  }
+  .quiz--pergunta .quiz__tela {
+    flex: 0 0 auto;
+    margin-block: auto;
+    padding: 32px 24px 56px;
+  }
+  .quiz--pergunta .quiz__tela > * {
+    flex: 0 0 auto;
+  }
+  .quiz--pergunta .q-rodape {
+    position: static;
+    margin-top: 32px;
+    padding: 0;
+    background: none;
+  }
+  /* Fotos do físico: duas colunas mais contidas, para as quatro caberem sem rolar. */
+  .quiz--pergunta .q-cards {
+    max-width: 440px;
+    margin-inline: auto;
+    width: 100%;
+  }
+}
+
 /* ---------- menos movimento ---------- */
 @media (prefers-reduced-motion: reduce) {
   .quiz__tela {
