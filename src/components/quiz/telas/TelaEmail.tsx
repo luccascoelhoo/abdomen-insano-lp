@@ -36,7 +36,6 @@ function utmDoNavegador(): Record<string, string> {
 /** E-mail + aceite. Dispara o Lead, manda o cadastro e segue sem esperar a rede. */
 export function TelaEmail({ tela, respostas, responder }: PropsTela<TelaEmailT>) {
   const [email, setEmail] = useState(typeof respostas.email === 'string' ? respostas.email : '');
-  const [aceite, setAceite] = useState(respostas.aceiteEmail === true);
   const [erros, setErros] = useState<{ email?: string }>({});
   const [enviando, setEnviando] = useState(false);
   const id = useId();
@@ -57,7 +56,8 @@ export function TelaEmail({ tela, respostas, responder }: PropsTela<TelaEmailT>)
     setEnviando(true);
     const site = String(new FormData(e.currentTarget).get('site') ?? '');
     // O nome já veio da tela anterior (respostas.nome).
-    const valores = { email: m, aceiteEmail: aceite, termos: TERMOS_VERSAO };
+    // Sem caixa de marcar: o aviso abaixo do botão é o aceite, e todo e-mail leva o link para sair.
+    const valores = { email: m, aceiteEmail: true, termos: TERMOS_VERSAO };
     rastrear('Lead');
     // Sem `await`: a pessoa segue para o diagnóstico enquanto o cadastro viaja.
     enviarQuiz({
@@ -97,7 +97,7 @@ export function TelaEmail({ tela, respostas, responder }: PropsTela<TelaEmailT>)
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           aria-invalid={!!erros.email}
-          aria-describedby={erros.email ? `${id}-email-erro` : `${id}-aviso`}
+          aria-describedby={erros.email ? `${id}-email-erro` : `${id}-avisos`}
         />
         {erros.email && (
           <p className="q-erro" id={`${id}-email-erro`}>
@@ -105,16 +105,6 @@ export function TelaEmail({ tela, respostas, responder }: PropsTela<TelaEmailT>)
           </p>
         )}
       </div>
-
-      <p className="q-aviso" id={`${id}-aviso`}>
-        {tela.aviso}
-      </p>
-
-      <label className="q-check">
-        <input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} />
-        <span className="q-check__caixa" aria-hidden="true" />
-        <span>Quero receber dicas e lembretes do desafio por e-mail</span>
-      </label>
 
       {/* Isca anti-robô: gente não vê nem alcança; robô preenche. */}
       <div className="q-isca" aria-hidden="true">
@@ -126,19 +116,24 @@ export function TelaEmail({ tela, respostas, responder }: PropsTela<TelaEmailT>)
         Ver o meu plano
       </BotaoContinuar>
 
-      {TERMOS && PRIVACIDADE && (
-        <p className="q-privacidade">
-          Ao continuar, você aceita os{' '}
-          <a href={TERMOS} target="_blank" rel="noopener noreferrer">
-            Termos de Uso
-          </a>{' '}
-          e a{' '}
-          <a href={PRIVACIDADE} target="_blank" rel="noopener noreferrer">
-            Política de Privacidade
-          </a>
-          .
-        </p>
-      )}
+      {/* UM aviso só, em cinza, embaixo do botão: o que fazer com o e-mail, o aceite dos
+          termos e o consentimento para os lembretes (não há caixa de marcar). */}
+      <p className="q-privacidade" id={`${id}-avisos`}>
+        {tela.aviso}{' '}
+        {TERMOS && PRIVACIDADE && (
+          <>
+            Ao continuar, você aceita os{' '}
+            <a href={TERMOS} target="_blank" rel="noopener noreferrer">
+              Termos de Uso
+            </a>{' '}
+            e a{' '}
+            <a href={PRIVACIDADE} target="_blank" rel="noopener noreferrer">
+              Política de Privacidade
+            </a>{' '}
+            e concorda em receber lembretes do desafio por e-mail, podendo sair quando quiser.
+          </>
+        )}
+      </p>
     </form>
   );
 }

@@ -413,9 +413,9 @@ button.quiz__voltar:active {
   border-radius: 999px;
   overflow: hidden;
   background: var(--q-marca-grad);
-  /* PRETO, como o app (OnAccent): 7,3:1 no laranja e 5,9:1 no vermelho do
-     degradê. O branco daria 2,9:1 e reprovaria o AA. */
-  color: #000;
+  /* BRANCO, por decisão do dono (03/12/2026), em todos os botões laranja do
+     quiz. Tem menos contraste que o preto (2,9:1 no laranja), de propósito. */
+  color: #fff;
   font-size: 16px;
   font-weight: 700;
   line-height: 19px;

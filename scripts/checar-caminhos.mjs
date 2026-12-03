@@ -30,7 +30,7 @@ import {
   travas,
 } from '../src/components/quiz/calculos.ts';
 import { validarCorpoQuiz } from '../src/app/api/quiz/validar.ts';
-import { emailPlano, emailLembrete } from '../src/lib/email/quiz-emails.ts';
+import { emailLembrete } from '../src/lib/email/quiz-emails.ts';
 import { descontoPercentual, PRECO_REFERENCIA_CENTAVOS } from '../src/lib/desconto.ts';
 import { caminhoDaPagina, origemPosCompra, sckDaCompra, sessaoDoSck, urlDaPaginaDoSck } from '../src/lib/pagina-de-origem.ts';
 import { LISTAS_DO_APP } from '../src/app/api/quiz/validar.ts';
@@ -359,10 +359,11 @@ caso('caminhos aleatórios pelo roteiro inteiro (com idas e voltas)', () => {
       assert.ok(p && p.semanas.every((s) => Number.isFinite(s.peso)), 'projeção inválida');
       const c = chegadaNaMeta(r);
       if (c) assert.ok(c.semanas > 0 && !LIXO.test(c.texto + c.quando), `chegada ${JSON.stringify(c)}`);
-      const e = emailPlano(r, { confirmar: null, sair: 'https://exemplo/sair' });
-      assert.ok(!LIXO.test(e.assunto + e.texto), `e-mail com lixo: ${e.texto.slice(0, 200)}`);
-      const l = emailLembrete(1, r, 'https://exemplo/sair');
-      assert.ok(!LIXO.test(l.texto), 'lembrete com lixo');
+      for (const etapa of [1, 2]) {
+        const l = emailLembrete(etapa, r, 'https://exemplo/sair');
+        assert.ok(!LIXO.test(l.assunto + l.texto + l.html.replace(/<[^>]*>/g, '')), `lembrete ${etapa} com lixo`);
+        assert.equal((l.html.match(/<a [^>]*style="display:inline-block/g) ?? []).length, 1, `lembrete ${etapa}: um botão só`);
+      }
     } catch (err) {
       err.message += `\n     respostas: ${JSON.stringify(r)}`;
       throw err;

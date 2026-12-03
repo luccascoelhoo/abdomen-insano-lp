@@ -1,9 +1,6 @@
 import { after, NextResponse } from 'next/server';
 import { normalizarEmail } from '@/lib/compra';
 import { supabaseAdmin, supabaseConfigured } from '@/lib/supabase';
-import { emailConfigurado, enviarEmail } from '@/lib/email/brevo';
-import { BASE, emailPlano, respostasDaLinha } from '@/lib/email/quiz-emails';
-import { assinar } from '@/lib/email/token';
 import { ehContatoDeTeste } from '@/lib/contatos-de-teste';
 import { validarCorpoQuiz, type CorpoQuizValido } from './validar';
 
@@ -90,23 +87,29 @@ function daCasa(request: Request): boolean {
 const gravar = () => process.env.QUIZ_GRAVAR === '1' && supabaseConfigured();
 const emDev = process.env.NODE_ENV !== 'production';
 
-/** Versão do texto do checkbox de aceite (TelaEmail). Mudou o texto, sobe aqui. */
-const TEXTO_ACEITE = 'quiz-v2';
+/** Versão do aviso de aceite mostrado na TelaEmail (sem caixa de marcar). Mudou o texto, sobe aqui. */
+const TEXTO_ACEITE = 'quiz-v3-aviso';
 
 async function salvar(d: CorpoQuizValido, ua: string): Promise<void> {
   const agora = new Date().toISOString();
+  const email = normalizarEmail(d.email);
+  // O aceite dos lembretes vem do aviso da tela (não há caixa de marcar), então todo
+  // lead novo entra aceitando. Quem JÁ saiu da lista (`aceite_email = false`) não
+  // volta sozinho ao refazer o quiz: sair é para sempre, até a pessoa pedir.
+  const { data: antes } = await supabaseAdmin().from('quiz_respostas').select('aceite_email').eq('email', email).maybeSingle();
+  const aceite = d.aceiteEmail && antes?.aceite_email !== false;
   // `consumido_em` e `criado_em` ficam fora: o upsert não os toca.
-  const { data, error } = await supabaseAdmin()
+  const { error } = await supabaseAdmin()
     .from('quiz_respostas')
     .upsert(
       {
-        email: normalizarEmail(d.email),
+        email,
         nome: d.nome,
-        aceite_email: d.aceiteEmail,
-        // O gatilho do banco preserva o primeiro aceite; desmarcar revoga.
-        aceite_email_em: d.aceiteEmail ? agora : null,
-        aceite_email_texto: d.aceiteEmail ? TEXTO_ACEITE : null,
-        aceite_email_ua: d.aceiteEmail ? ua.slice(0, 300) : null,
+        aceite_email: aceite,
+        // O gatilho do banco preserva o primeiro aceite; sair revoga.
+        aceite_email_em: aceite ? agora : null,
+        aceite_email_texto: aceite ? TEXTO_ACEITE : null,
+        aceite_email_ua: aceite ? ua.slice(0, 300) : null,
         app: d.app,
         extras: d.extras,
         utm: d.utm,
@@ -116,9 +119,7 @@ async function salvar(d: CorpoQuizValido, ua: string): Promise<void> {
         atualizado_em: agora,
       },
       { onConflict: 'email' },
-    )
-    .select('email, nome, app, extras, aceite_email, aceite_email_confirmado_em, plano_enviado_em')
-    .single();
+    );
   // Sem o e-mail no log: o código do erro basta para achar o problema.
   if (error) {
     console.error('[api/quiz] falha ao gravar', { code: error.code, message: error.message });
@@ -131,48 +132,6 @@ async function salvar(d: CorpoQuizValido, ua: string): Promise<void> {
     const r = await supabaseAdmin().from('quiz_eventos').update({ teste: true }).eq('sessao', d.sessao);
     if (r.error) console.error('[api/quiz] jornada de teste não marcada', { code: r.error.code });
   }
-  await enviarPlano(data as LinhaQuiz);
-}
-
-/** Uma vez a cada 7 dias por e-mail: quem refaz o quiz não leva 5 e-mails iguais. */
-const INTERVALO_PLANO_MS = 7 * 86_400_000;
-
-type LinhaQuiz = {
-  email: string;
-  nome: string | null;
-  app: Record<string, unknown> | null;
-  extras: Record<string, unknown> | null;
-  aceite_email: boolean;
-  aceite_email_confirmado_em: string | null;
-  plano_enviado_em: string | null;
-};
-
-/**
- * O e-mail que a tela promete ("Pra onde mandamos o seu Plano Capa Zero?").
- * É transacional: vai para todo mundo. O botão de confirmar (dupla
- * confirmação do aceite) só entra para quem marcou o aceite e ainda não
- * confirmou; lembrete de venda só sai depois dessa confirmação.
- */
-async function enviarPlano(l: LinhaQuiz): Promise<void> {
-  if (!emailConfigurado()) return;
-  if (l.plano_enviado_em && Date.now() - Date.parse(l.plano_enviado_em) < INTERVALO_PLANO_MS) return;
-  const tConfirmar = l.aceite_email && !l.aceite_email_confirmado_em ? assinar(l.email, 'confirmar') : null;
-  const tSair = assinar(l.email, 'sair');
-  const link = (acao: string, t: string | null) => (t ? `${BASE}/api/quiz/email?acao=${acao}&t=${t}` : null);
-  const m = emailPlano(respostasDaLinha(l), { confirmar: link('confirmar', tConfirmar), sair: link('sair', tSair) });
-  const r = await enviarEmail({
-    para: l.email,
-    nome: l.nome ?? undefined,
-    assunto: m.assunto,
-    html: m.html,
-    texto: m.texto,
-    tags: ['quiz-plano'],
-  });
-  if (!r.ok) {
-    console.error('[api/quiz] plano não enviado', { motivo: r.motivo });
-    return;
-  }
-  await supabaseAdmin().from('quiz_respostas').update({ plano_enviado_em: new Date().toISOString() }).eq('email', l.email);
 }
 
 /* ------------------------------------------------------------------- handler */

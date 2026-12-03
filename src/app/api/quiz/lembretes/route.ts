@@ -8,9 +8,11 @@ import { assinar } from '@/lib/email/token';
 /**
  * Lembretes do quiz, chamados 1x por dia pelo cron da Vercel (vercel.json).
  *
- * Só para quem marcou o aceite E confirmou pelo link (dupla confirmação) E
- * não comprou. Etapa 1: 20 h depois do quiz. Etapa 2: 2 dias depois da 1.
- * Quem comprou sai da fila (lembrete_etapa = 9). Lote limitado por execução
+ * Só para quem fez o quiz, não saiu da lista (`aceite_email`) e não comprou:
+ * não há mais confirmação por e-mail, o aviso da tela é o aceite. A Cakto não
+ * manda nada a quem desiste do checkout, então estes lembretes são o único
+ * contato. Etapa 1: 20 h depois do quiz. Etapa 2: 2 dias depois da 1.
+ * Quem comprou sai da fila (lembrete_etapa = 9), olhando `compras` e `pending_provisions`. Lote limitado por execução
  * para caber no limite diário da Brevo.
  */
 export const runtime = 'nodejs';
@@ -63,7 +65,6 @@ export async function GET(request: Request) {
       .from('quiz_respostas')
       .select(campos)
       .eq('aceite_email', true)
-      .not('aceite_email_confirmado_em', 'is', null)
       .eq('lembrete_etapa', 0)
       .lte('criado_em', new Date(agora - 20 * H).toISOString())
       .limit(LOTE),
@@ -71,7 +72,6 @@ export async function GET(request: Request) {
       .from('quiz_respostas')
       .select(campos)
       .eq('aceite_email', true)
-      .not('aceite_email_confirmado_em', 'is', null)
       .eq('lembrete_etapa', 1)
       .lte('lembrete_em', new Date(agora - 44 * H).toISOString())
       .limit(LOTE),

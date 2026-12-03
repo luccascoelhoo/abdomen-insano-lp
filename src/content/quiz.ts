@@ -519,7 +519,7 @@ export const telasQuiz: Tela[] = [
     titulo: 'O seu plano está pronto!',
     sub: 'Qual e-mail você vai usar na **compra**?',
     aviso:
-      'É com este e-mail que você entra no app, e o seu plano já chega montado lá dentro. Se você já usa o app, use o e-mail da sua conta.',
+      'Use este e-mail na compra: é com ele que você entra no app. Se você já usa o app, use o e-mail da sua conta.',
   },
   { k: 'diagnostico', bloco: 6 },
   { k: 'projecao', bloco: 6 },
