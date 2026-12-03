@@ -66,7 +66,7 @@ export function emailLembrete(etapa: 1 | 2, r: Respostas, linkSair: string) {
   const ola = nome ? `${esc(nome)}, ` : '';
   if (etapa === 1) {
     const corpo = `<p style="margin:0 0 14px;font-size:20px;font-weight:900">${ola}o seu plano ainda está te esperando</p>
-<p style="margin:0 0 14px">Ontem você montou o seu Plano Capa Zero.${
+<p style="margin:0 0 14px">Você montou o seu Plano Capa Zero.${
       trava ? ` A sua maior trava hoje é <b>${esc(trava.titulo.toLowerCase())}</b>, e o plano foi montado pra resolver isso.` : ''
     }</p>
 <p style="margin:0 0 14px">São 42 dias, <b>por menos de R$ 2 por dia</b>, com acesso na hora ao app, treino que cabe em 2x na semana e a Comunidade Anti Falhas te puxando nos dias difíceis.</p>

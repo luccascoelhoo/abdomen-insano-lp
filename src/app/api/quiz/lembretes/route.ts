@@ -11,7 +11,7 @@ import { assinar } from '@/lib/email/token';
  * Só para quem fez o quiz, não saiu da lista (`aceite_email`) e não comprou:
  * não há mais confirmação por e-mail, o aviso da tela é o aceite. A Cakto não
  * manda nada a quem desiste do checkout, então estes lembretes são o único
- * contato. Etapa 1: 20 h depois do quiz. Etapa 2: 2 dias depois da 1.
+ * contato. Etapa 1: de 20 h a 3 dias depois do quiz. Etapa 2: 2 dias depois da 1.
  * Quem comprou sai da fila (lembrete_etapa = 9), olhando `compras` e `pending_provisions`. Lote limitado por execução
  * para caber no limite diário da Brevo.
  */
@@ -66,7 +66,10 @@ export async function GET(request: Request) {
       .select(campos)
       .eq('aceite_email', true)
       .eq('lembrete_etapa', 0)
-      .lte('criado_em', new Date(agora - 20 * H).toISOString())
+      // Pela ÚLTIMA vez que fez o quiz (`atualizado_em`), entre 20 h e 3 dias: lead antigo
+      // não recebe lembrete de um quiz de semanas atrás (e quem refaz o quiz volta à fila).
+      .lte('atualizado_em', new Date(agora - 20 * H).toISOString())
+      .gte('atualizado_em', new Date(agora - 72 * H).toISOString())
       .limit(LOTE),
     db
       .from('quiz_respostas')
