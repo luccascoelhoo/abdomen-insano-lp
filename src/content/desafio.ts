@@ -431,7 +431,21 @@ export type Vsl = {
    * mais `RECUSA_ESPERA_SEGUNDOS`. Omitido = o "não" aparece junto com o "sim".
    */
   recusaSegundos?: number;
+  /**
+   * Id do vídeo no Flameer Player (flameer-player.atlas-web.workers.dev). Com ele, a VSL
+   * toca pelo Flameer; sem ele (ou com `PLAYER_DA_VSL = 'vturb'`), toca pela VTurb.
+   */
+  flameer?: string;
 };
+
+/**
+ * Quem toca a VSL. Para voltar à VTurb numa linha: troque para `'vturb'` (os dados da
+ * VTurb continuam em cada `vsl`).
+ */
+export const PLAYER_DA_VSL: 'flameer' | 'vturb' = 'flameer';
+
+/** Endereço do `embed.js` do Flameer Player. */
+export const FLAMEER_EMBED_URL = 'https://flameer-player.atlas-web.workers.dev/embed.js';
 
 /**
  * Oferta no botão de um clique da Cakto (`upsell.js`): cobra no cartão que a
@@ -529,6 +543,7 @@ export const upsell: PaginaFunil = {
     delaySegundos: 611,
     /* O vídeo termina em 11:22 (682 s); o "não quero" entra uns segundos depois. */
     recusaSegundos: 681,
+    flameer: 'upsell',
   },
   aceitar: {
     texto: 'Quero o Shape Insano 360',
@@ -558,6 +573,7 @@ export const downsell: PaginaFunil = {
     delaySegundos: 60,
     /* O vídeo termina em 1:48 (108 s); o "não" entra uns segundos depois. */
     recusaSegundos: 107,
+    flameer: 'downsell',
   },
   aceitar: {
     texto: 'Quero o Shape Insano 360',
