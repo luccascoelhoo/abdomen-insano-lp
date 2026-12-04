@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import type { Vsl } from '@/content/desafio';
+import { FLAMEER_EMBED_URL, PLAYER_DA_VSL, type Vsl } from '@/content/desafio';
 
 type SmartPlayer = HTMLElement & {
   displayHiddenElements?: (segundos: number, seletores: string[], opcoes?: { persist?: boolean }) => void;
@@ -14,6 +14,7 @@ declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
       'vturb-smartplayer': React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement>;
+      'flameer-player': React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement> & { video?: string }, HTMLElement>;
     }
   }
 }
@@ -62,18 +63,25 @@ function revelarFim() {
  */
 function VslVturb({ vsl }: { vsl: Vsl }) {
   const caixa = useRef<HTMLDivElement>(null);
-  const configurado = Boolean(vsl.playerId && vsl.scriptUrl);
-  const v4 = vsl.scriptUrl.includes('/v4/');
+  /*
+   * O Flameer Player fala a mesma API do player novo da VTurb (`player:ready`,
+   * `displayHiddenElements`, `onTime`), então segue o mesmo caminho do v4.
+   */
+  const flameer = PLAYER_DA_VSL === 'flameer' ? vsl.flameer : undefined;
+  const idDoPlayer = flameer ?? vsl.playerId;
+  const urlDoScript = flameer ? FLAMEER_EMBED_URL : vsl.scriptUrl;
+  const configurado = Boolean(idDoPlayer && urlDoScript);
+  const v4 = Boolean(flameer) || vsl.scriptUrl.includes('/v4/');
 
   useEffect(() => {
     const wrapper = caixa.current;
     if (!configurado || !wrapper) return;
 
-    const chaveVisto = `ai_vsl_pitch_${vsl.playerId}`;
+    const chaveVisto = `ai_vsl_pitch_${idDoPlayer}`;
     const limpar: (() => void)[] = [];
 
     if (v4) {
-      const player = wrapper.querySelector<SmartPlayer>('vturb-smartplayer');
+      const player = wrapper.querySelector<SmartPlayer>(flameer ? 'flameer-player' : 'vturb-smartplayer');
       let playerRespondeu = false;
       const aoFicarPronto = () => {
         playerRespondeu = true;
@@ -87,7 +95,7 @@ function VslVturb({ vsl }: { vsl: Vsl }) {
        * chegou ao fim numa visita anterior não espera de novo — sem isso,
        * recarregar a página deixaria o comprador sem saída até o fim do vídeo.
        */
-      const chaveFim = `ai_vsl_fim_${vsl.playerId}`;
+      const chaveFim = `ai_vsl_fim_${idDoPlayer}`;
       function agendarRecusa(alvo: SmartPlayer | null) {
         try {
           if (localStorage.getItem(chaveFim)) return revelarFim();
@@ -122,7 +130,7 @@ function VslVturb({ vsl }: { vsl: Vsl }) {
       if (vsl.delaySegundos > 0) {
         const prazo = window.setTimeout(() => {
           if (playerRespondeu) return;
-          console.error('[vsl] player não respondeu; revelando os botões', { playerId: vsl.playerId });
+          console.error('[vsl] player não respondeu; revelando os botões', { playerId: idDoPlayer });
           revelarEscondidos();
         }, ESPERA_PELO_PLAYER_MS);
         limpar.push(() => window.clearTimeout(prazo));
@@ -147,26 +155,26 @@ function VslVturb({ vsl }: { vsl: Vsl }) {
       limpar.push(() => wrapper.removeEventListener('timeupdate', aoAvancar, true));
     }
 
-    if (!document.querySelector(`script[src="${vsl.scriptUrl}"]`)) {
+    if (!document.querySelector(`script[src="${urlDoScript}"]`)) {
       const s = document.createElement('script');
-      s.src = vsl.scriptUrl;
+      s.src = urlDoScript;
       s.async = true;
       // Falha de carga é resposta definitiva: não adianta esperar o prazo.
       s.addEventListener('error', () => {
-        console.error('[vsl] player.js não carregou; revelando os botões', { src: vsl.scriptUrl });
+        console.error('[vsl] player.js não carregou; revelando os botões', { src: urlDoScript });
         revelarEscondidos();
       });
       if (v4) {
         document.head.appendChild(s);
       } else {
         // O player antigo procura o próprio <script> pelo id e monta ao lado dele.
-        s.id = `scr_${vsl.playerId}`;
+        s.id = `scr_${idDoPlayer}`;
         wrapper.appendChild(s);
       }
     }
 
     return () => limpar.forEach((fn) => fn());
-  }, [configurado, v4, vsl.playerId, vsl.scriptUrl, vsl.delaySegundos, vsl.recusaSegundos]);
+  }, [configurado, v4, flameer, idDoPlayer, urlDoScript, vsl.delaySegundos, vsl.recusaSegundos]);
 
   if (!configurado) {
     return (
@@ -183,7 +191,9 @@ function VslVturb({ vsl }: { vsl: Vsl }) {
 
   return (
     <div className="funil__vsl" ref={caixa}>
-      {v4 ? (
+      {flameer ? (
+        <flameer-player video={flameer} style={{ display: 'block', margin: '0 auto', width: '100%' }} />
+      ) : v4 ? (
         <vturb-smartplayer id={`vid-${vsl.playerId}`} style={{ display: 'block', margin: '0 auto', width: '100%' }} />
       ) : (
         <div id={`vid_${vsl.playerId}`} style={{ position: 'relative', width: '100%', padding: '177.78% 0 0' }} />
