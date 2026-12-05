@@ -364,7 +364,7 @@ const DEPOIS_DO_INICIO: Tela[] = [  {
     k: 'lista', // → app: biggest_obstacle
     bloco: 4,
     chave: 'obstaculo',
-    titulo: 'O que mais te travou até hoje?',
+    titulo: 'Qual é a sua maior dificuldade hoje?',
     opcoes: opcoes([
       ['consistency', 'Manter a constância'],
       ['habits', 'Os maus hábitos'],
@@ -475,7 +475,7 @@ const DEPOIS_DO_INICIO: Tela[] = [  {
     k: 'multi',
     bloco: 5,
     chave: 'aspiracoes',
-    titulo: 'O que você mais quer com o desafio?',
+    titulo: 'O que você mais deseja alcançar com o desafio?',
     sub: 'Escolha todas que se aplicam',
     opcoes: [
       { v: 'body', rotulo: 'Ter o corpo que eu quero' },
