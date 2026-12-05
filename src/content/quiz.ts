@@ -298,7 +298,7 @@ const DEPOIS_DO_INICIO: Tela[] = [  {
     k: 'lista', // → app: daily_routine
     bloco: 4,
     chave: 'rotina',
-    titulo: 'Como é o seu dia a dia?',
+    titulo: 'Como é o seu nível de atividade física no seu trabalho/dia a dia?',
     opcoes: opcoes([['sedentary', 'Passo o dia sentado'], ['active', 'Me movimento bastante'], ['heavy', 'Trabalho pesado, braçal']]),
   },
   {
