@@ -1,29 +1,45 @@
 import Link from 'next/link';
 import { logado } from '@/lib/quiz-painel';
 import { CORTES } from '@/content/quiz-score';
-import { DEGRAUS, maiorQueda, retencaoPorTela, trechoMedido } from '@/lib/painel/funil';
-import { ErroDoPainel, PERIODOS, desde, diasDoPeriodo, lerFunil, lerLeads } from '@/lib/painel/dados';
+import { CONDICIONAIS, DEGRAUS, ORDEM, ORDEM_INICIO_ANTIGO, maiorQueda, retencaoPorTela, rotuloDoRoteiroAnterior, trechoMedido } from '@/lib/painel/funil';
+import { ErroDoPainel, PERIODOS, ROTEIRO_DESDE, comecoDe, desde, diasDoPeriodo, lerFunil, lerLeads, lerTelasDoIntervalo, roteiroDe } from '@/lib/painel/dados';
+import { dataHora } from '@/lib/painel/tempo';
 import { calcularTaxa, pct1 } from '@/lib/painel/taxa';
 import { serieDiaria } from '@/lib/painel/tempo';
 import { SUPERFICIE, TEMA, TEXTO } from '@/lib/painel/tema';
 import { Barra, Bloco, Cabeca, Cartao, Erro, Periodo, Vazio, num } from './_ui/Blocos';
 import { CurvaPorDia, CurvaRetencao } from './_ui/Curvas';
 
-export default async function Painel({ searchParams }: { searchParams: Promise<{ dias?: string }> }) {
+/** Telas que só aparecem conforme a resposta no roteiro anterior (até 05/12/2026). */
+const CONDICIONAIS_DO_ROTEIRO_ANTERIOR = new Set(['jaTentou', 'dietaAntes', 'impediu', 'dataEvento', 'info-38']);
+
+export default async function Painel({ searchParams }: { searchParams: Promise<{ dias?: string; roteiro?: string; comeco?: string }> }) {
   // O layout só esconde a tela: a página ainda seria executada. Sem sessão, não lê nada.
   if (!(await logado())) return null;
-  const dias = diasDoPeriodo((await searchParams).dias);
+  const busca = await searchParams;
+  const dias = diasDoPeriodo(busca.dias);
+  // A curva tela a tela é de UM roteiro por vez (antes ou depois da mudança de
+  // ordem) e, no atual, de UMA variante do começo do teste A/B.
+  const roteiro = roteiroDe(busca.roteiro);
+  const comeco = comecoDe(busca.comeco);
   const agora = new Date();
+  const inicioDoPeriodo = desde(dias, agora);
+  const deCurva = roteiro === 'atual' ? new Date(Math.max(inicioDoPeriodo.getTime(), ROTEIRO_DESDE.getTime())) : inicioDoPeriodo;
+  const ateCurva = roteiro === 'atual' ? null : ROTEIRO_DESDE;
 
   let dados;
   try {
-    const [funil, base] = await Promise.all([lerFunil(dias), lerLeads()]);
-    dados = { ...funil, ...base };
+    const [funil, base, linhasDaCurva] = await Promise.all([
+      lerFunil(dias),
+      lerLeads(),
+      deCurva < (ateCurva ?? agora) ? lerTelasDoIntervalo(deCurva, ateCurva, roteiro === 'atual' ? comeco : null) : Promise.resolve([]),
+    ]);
+    dados = { ...funil, ...base, linhasDaCurva };
   } catch (e) {
     return <Erro>Não consegui ler o painel: {e instanceof ErroDoPainel ? e.message : 'erro inesperado'}.</Erro>;
   }
 
-  const { degraus, telas: linhas, leads, perfil } = dados;
+  const { degraus, linhasDaCurva: linhas, leads, perfil } = dados;
   const inicio = desde(dias, agora).getTime();
   const doPeriodo = leads.filter((l) => new Date(l.criadoEm).getTime() >= inicio);
   const hoje = leads.filter((l) => new Date(l.criadoEm).getTime() >= desde(1, agora).getTime()).length;
@@ -38,7 +54,11 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
   const diasDeBase = dias === 365 ? Math.max(1, Math.ceil((agora.getTime() - primeiro) / 86_400_000)) : dias;
   const serie = serieDiaria(leads.map((l) => l.criadoEm), diasDaCurva, agora);
 
-  const telas = retencaoPorTela(linhas);
+  const telas =
+    roteiro === 'atual'
+      ? retencaoPorTela(linhas, CONDICIONAIS, comeco === 'antigo' ? ORDEM_INICIO_ANTIGO : ORDEM)
+      : retencaoPorTela(linhas, CONDICIONAIS_DO_ROTEIRO_ANTERIOR, []).map((t) => ({ ...t, rotulo: rotuloDoRoteiroAnterior(t.id) }));
+  const link = (r: string, c: string) => `/quiz/painel?dias=${dias}&roteiro=${r}&comeco=${c}`;
   const { curva, base, omitidas } = trechoMedido(telas);
   const queda = maiorQueda(telas);
   const condicionais = telas.filter((t) => t.condicional);
@@ -129,6 +149,40 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
               </p>
 
               <h3 className="mt-6 text-[13px] font-semibold" style={{ color: TEXTO.t2 }}>Retenção tela a tela</h3>
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px]">
+                {[
+                  { r: 'atual', rotulo: `Roteiro atual (desde ${dataHora(ROTEIRO_DESDE.toISOString())})` },
+                  { r: 'anterior', rotulo: 'Roteiro anterior' },
+                ].map((o) => (
+                  <Link
+                    key={o.r}
+                    href={link(o.r, comeco)}
+                    className="rounded-[8px] px-2.5 py-1"
+                    style={{ border: `1px solid ${roteiro === o.r ? TEMA.marca : SUPERFICIE.linha}`, color: roteiro === o.r ? TEXTO.t1 : TEXTO.t3 }}
+                  >
+                    {o.rotulo}
+                  </Link>
+                ))}
+                {roteiro === 'atual' &&
+                  [
+                    { c: 'novo', rotulo: 'Começo novo (capa com pergunta)' },
+                    { c: 'antigo', rotulo: 'Começo antigo (capa com botão)' },
+                  ].map((o) => (
+                    <Link
+                      key={o.c}
+                      href={link('atual', o.c)}
+                      className="rounded-[8px] px-2.5 py-1"
+                      style={{ border: `1px solid ${comeco === o.c ? TEMA.marca : SUPERFICIE.linha}`, color: comeco === o.c ? TEXTO.t1 : TEXTO.t3 }}
+                    >
+                      {o.rotulo}
+                    </Link>
+                  ))}
+              </div>
+              <p className="mt-1 text-[12px]" style={{ color: TEXTO.t3 }}>
+                {roteiro === 'atual'
+                  ? 'A curva conta só quem entrou depois da mudança de ordem, separada pela variante do teste A/B. Os números do topo seguem o período escolhido.'
+                  : 'A curva conta só quem entrou antes da mudança de ordem de 05/12 (o roteiro antigo, com as telas de projeção e plano).'}
+              </p>
               {curva.length >= 2 ? (
                 <>
                   <div className="mt-2">

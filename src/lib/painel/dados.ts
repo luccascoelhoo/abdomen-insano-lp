@@ -274,3 +274,74 @@ export async function lerMedicao(agora = new Date()): Promise<SaudeDaMedicao> {
     servidor: [...porEvento.values()].sort((a, b) => b.total - a.total),
   };
 }
+
+/* ------------------------------------------------- roteiro e teste A/B */
+
+/**
+ * Quando o roteiro do quiz mudou de ordem pela última vez (deploy do #87, 05/12/2026).
+ * A curva tela a tela só faz sentido dentro de UM roteiro: misturando antes e
+ * depois, a mesma pergunta aparece em posições diferentes e o painel mostrava
+ * 0,6% e 15.600% "da anterior". Mudou a ordem de novo, atualize aqui.
+ */
+export const ROTEIRO_DESDE = new Date('2026-12-05T17:26:25Z');
+
+export type Roteiro = 'atual' | 'anterior';
+export type Comeco = 'novo' | 'antigo';
+
+export const roteiroDe = (v: string | undefined): Roteiro => (v === 'anterior' ? 'anterior' : 'atual');
+export const comecoDe = (v: string | undefined): Comeco => (v === 'antigo' ? 'antigo' : 'novo');
+
+type EventoBruto = { sessao: string; tela: string; indice: number; indice_anterior: number | null; ms_anterior: number | null; origem: string | null };
+
+/**
+ * A curva tela a tela de um intervalo, calculada aqui a partir dos eventos (o
+ * mesmo que `quiz_painel_telas` faz no banco, mas com fim do intervalo e filtro
+ * pela variante do começo do teste A/B, que vai no `origem` como `|inicio-novo`).
+ */
+export async function lerTelasDoIntervalo(de: Date, ate: Date | null, comeco: Comeco | null): Promise<LinhaTela[]> {
+  const db = banco();
+  const [eventos, testes] = await Promise.all([
+    lerTudo<EventoBruto>('telas', (a, b) => {
+      let q = db
+        .from('quiz_eventos')
+        .select('sessao,tela,indice,indice_anterior,ms_anterior,origem')
+        .eq('teste', false)
+        .eq('evento', 'view')
+        .gte('criado_em', de.toISOString());
+      if (ate) q = q.lt('criado_em', ate.toISOString());
+      return q.order('id').range(a, b);
+    }),
+    lerTudo<{ sessao: string | null }>('leads de teste', (a, b) =>
+      db.from('quiz_respostas').select('sessao').eq('teste', true).not('sessao', 'is', null).order('email').range(a, b),
+    ),
+  ]);
+  const deTeste = new Set(testes.map((t) => t.sessao));
+  const validos = eventos.filter(
+    (e) => !deTeste.has(e.sessao) && (!comeco || (e.origem ?? '').includes(`|inicio-${comeco}`)),
+  );
+
+  const porTela = new Map<string, { sessoes: Set<string>; menor: number; tempos: number[] }>();
+  const telaNaPosicao = new Map<string, string>();
+  for (const e of validos) {
+    const t = porTela.get(e.tela) ?? { sessoes: new Set<string>(), menor: e.indice, tempos: [] };
+    t.sessoes.add(e.sessao);
+    t.menor = Math.min(t.menor, e.indice);
+    porTela.set(e.tela, t);
+    telaNaPosicao.set(`${e.sessao}|${e.indice}`, e.tela);
+  }
+  // O tempo gasto numa tela chega no evento da tela SEGUINTE (`ms_anterior`).
+  for (const e of validos) {
+    if (e.indice_anterior === null || e.ms_anterior === null || e.ms_anterior < 0 || e.ms_anterior > 300_000) continue;
+    const anterior = telaNaPosicao.get(`${e.sessao}|${e.indice_anterior}`);
+    if (anterior) porTela.get(anterior)?.tempos.push(e.ms_anterior);
+  }
+  const mediana = (xs: number[]) => {
+    if (!xs.length) return null;
+    const o = [...xs].sort((a, b) => a - b);
+    const m = o.length >> 1;
+    return Math.round(((o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2) / 1000) * 10) / 10;
+  };
+  return [...porTela.entries()]
+    .map(([tela, t]) => ({ tela, menor_indice: t.menor, sessoes: t.sessoes.size, mediana_s: mediana(t.tempos) }))
+    .sort((a, b) => a.menor_indice - b.menor_indice);
+}
