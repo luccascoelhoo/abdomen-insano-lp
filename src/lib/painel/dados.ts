@@ -37,6 +37,25 @@ function banco() {
 }
 
 /**
+ * Cache curto em memória, por instância do servidor. O painel relia milhares de
+ * eventos a cada clique (de 1000 em 1000) e ficava lento para trocar de aba ou
+ * de versão. Dado que não muda mais (a versão anterior do quiz, já encerrada)
+ * fica horas; o resto, um minuto. Erro não fica guardado.
+ */
+const memoria = new Map<string, { ate: number; valor: Promise<unknown> }>();
+function lembrar<T>(chave: string, ttlMs: number, ler: () => Promise<T>): Promise<T> {
+  const agora = Date.now();
+  const guardado = memoria.get(chave);
+  if (guardado && guardado.ate > agora) return guardado.valor as Promise<T>;
+  const valor = ler();
+  memoria.set(chave, { ate: agora + ttlMs, valor });
+  valor.catch(() => memoria.delete(chave));
+  return valor;
+}
+const UM_MINUTO = 60_000;
+const SEIS_HORAS = 6 * 3_600_000;
+
+/**
  * Lê TODAS as linhas, de página em página.
  *
  * O Supabase corta qualquer consulta no `max_rows` do projeto (1000 por
@@ -63,7 +82,7 @@ async function lerTudo<T>(rotulo: string, pagina: (de: number, ate: number) => P
 
 /* ------------------------------------------------------------------ funil */
 
-export async function lerFunil(dias: number): Promise<{ degraus: Degraus; telas: LinhaTela[] }> {
+async function lerFunilSemCache(dias: number): Promise<{ degraus: Degraus; telas: LinhaTela[] }> {
   const db = banco();
   const p = { p_desde: desde(dias).toISOString() };
   const [d, t] = await Promise.all([db.rpc('quiz_painel_degraus', p), db.rpc('quiz_painel_telas', p)]);
@@ -174,7 +193,7 @@ async function compradores(): Promise<Map<string, number>> {
   return ultima;
 }
 
-export async function lerLeads(): Promise<BaseDeLeads> {
+async function lerLeadsSemCache(): Promise<BaseDeLeads> {
   const db = banco();
   const linhas = (await lerTudo('leads', (de, ate) =>
     db
@@ -307,7 +326,7 @@ type EventoBruto = { sessao: string; tela: string; indice: number; indice_anteri
  * fecha antes de enviar) ou a pessoa volta uma tela. As condicionais (só
  * aparecem conforme a resposta) contam quem as viu de fato.
  */
-export async function lerTelasDoIntervalo(
+async function lerTelasDoIntervaloSemCache(
   de: Date,
   ate: Date | null,
   comeco: Comeco | null,
@@ -377,4 +396,28 @@ export async function lerTelasDoIntervalo(
       return { tela, menor_indice: pos, sessoes, mediana_s: mediana(t.tempos) };
     })
     .sort((a, b) => a.menor_indice - b.menor_indice);
+}
+
+/* ------------------------------------------------- leituras com cache */
+
+export function lerFunil(dias: number): Promise<{ degraus: Degraus; telas: LinhaTela[] }> {
+  return lembrar(`funil:${dias}`, UM_MINUTO, () => lerFunilSemCache(dias));
+}
+
+export function lerLeads(): Promise<BaseDeLeads> {
+  return lembrar('leads', UM_MINUTO, () => lerLeadsSemCache());
+}
+
+export function lerTelasDoIntervalo(
+  de: Date,
+  ate: Date | null,
+  comeco: Comeco | null,
+  ordem: string[] = [],
+  condicionais: Set<string> = new Set(),
+): Promise<LinhaTela[]> {
+  // Intervalo que já acabou há mais de uma hora não muda mais: fica horas.
+  const fechado = ate !== null && ate.getTime() < Date.now() - 3_600_000;
+  // O começo do intervalo aberto anda com o relógio: arredonda ao minuto para a chave repetir.
+  const chave = ['telas', Math.floor(de.getTime() / UM_MINUTO), ate?.getTime() ?? 'agora', comeco ?? '-', ordem.join(','), [...condicionais].sort().join(',')].join('|');
+  return lembrar(chave, fechado ? SEIS_HORAS : UM_MINUTO, () => lerTelasDoIntervaloSemCache(de, ate, comeco, ordem, condicionais));
 }
