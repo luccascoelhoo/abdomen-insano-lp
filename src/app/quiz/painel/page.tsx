@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { logado } from '@/lib/quiz-painel';
 import { CORTES } from '@/content/quiz-score';
-import { CONDICIONAIS, DEGRAUS, ORDEM, ORDEM_INICIO_ANTIGO, comparacaoComAnterior, maiorQueda, retencaoPorTela, rotuloDoRoteiroAnterior, trechoMedido } from '@/lib/painel/funil';
-import { ErroDoPainel, PERIODOS, ROTEIRO_ANTERIOR_DESDE, ROTEIRO_DESDE, comecoDe, desde, diasDoPeriodo, lerFunil, lerLeads, lerTelasDoIntervalo, roteiroDe } from '@/lib/painel/dados';
+import { CONDICIONAIS, DEGRAUS, ORDEM, ORDEM_INICIO_ANTIGO, comparacaoComAnterior, maiorQueda, retencaoPorTela, rotuloDoRoteiroAnterior, trechoMedido, type TelaDoFunil } from '@/lib/painel/funil';
+import { ErroDoPainel, PERIODOS, ROTEIRO_ANTERIOR_DESDE, ROTEIRO_DESDE, desde, diasDoPeriodo, lerFunil, lerLeads, lerTelasDoIntervalo } from '@/lib/painel/dados';
 import { dataHora } from '@/lib/painel/tempo';
 import { calcularTaxa, pct1 } from '@/lib/painel/taxa';
 import { serieDiaria } from '@/lib/painel/tempo';
@@ -10,46 +10,70 @@ import { SUPERFICIE, TEMA, TEXTO } from '@/lib/painel/tema';
 import { Barra, Bloco, Cabeca, Cartao, Erro, Periodo, Vazio, num } from './_ui/Blocos';
 import { CurvaPorDia, CurvaRetencao } from './_ui/Curvas';
 
-/** Telas que só aparecem conforme a resposta no roteiro anterior (até 05/12/2026). */
+/** Telas que só aparecem conforme a resposta na versão anterior (até 05/12/2026). */
 const CONDICIONAIS_DO_ROTEIRO_ANTERIOR = new Set(['jaTentou', 'dietaAntes', 'impediu', 'dataEvento', 'info-38']);
 
-export default async function Painel({ searchParams }: { searchParams: Promise<{ dias?: string; roteiro?: string; comeco?: string }> }) {
+/**
+ * As versões do quiz que dá para ver ou comparar na curva tela a tela. Cada uma
+ * cobre o período inteiro em que esteve no ar (o seletor de dias do topo vale
+ * para os números de cima, não para a curva).
+ */
+const VERSOES = {
+  antes: { rotulo: 'Versão anterior (03/12 a 05/12)', curto: 'anterior' },
+  a: { rotulo: 'Versão nova A: capa com pergunta', curto: 'nova A' },
+  b: { rotulo: 'Versão nova B: capa com botão', curto: 'nova B' },
+} as const;
+type Versao = keyof typeof VERSOES;
+const versaoDe = (v: string | undefined, padrao: Versao | null): Versao | null => (v && v in VERSOES ? (v as Versao) : padrao);
+
+async function curvaDaVersao(v: Versao): Promise<{ curva: TelaDoFunil[]; base: number; telas: TelaDoFunil[] }> {
+  const telas =
+    v === 'antes'
+      ? retencaoPorTela(
+          await lerTelasDoIntervalo(ROTEIRO_ANTERIOR_DESDE, ROTEIRO_DESDE, null, [], CONDICIONAIS_DO_ROTEIRO_ANTERIOR),
+          CONDICIONAIS_DO_ROTEIRO_ANTERIOR,
+          [],
+        ).map((t) => ({ ...t, rotulo: rotuloDoRoteiroAnterior(t.id) }))
+      : retencaoPorTela(
+          await lerTelasDoIntervalo(
+            ROTEIRO_DESDE,
+            null,
+            v === 'a' ? 'novo' : 'antigo',
+            v === 'a' ? ORDEM : ORDEM_INICIO_ANTIGO,
+            CONDICIONAIS,
+          ),
+          CONDICIONAIS,
+          v === 'a' ? ORDEM : ORDEM_INICIO_ANTIGO,
+        );
+  const { curva, base } = trechoMedido(telas);
+  return { curva, base, telas };
+}
+
+export default async function Painel({ searchParams }: { searchParams: Promise<{ dias?: string; ver?: string; com?: string }> }) {
   // O layout só esconde a tela: a página ainda seria executada. Sem sessão, não lê nada.
   if (!(await logado())) return null;
   const busca = await searchParams;
   const dias = diasDoPeriodo(busca.dias);
-  // A curva tela a tela é de UM roteiro por vez (antes ou depois da mudança de
-  // ordem) e, no atual, de UMA variante do começo do teste A/B.
-  const roteiro = roteiroDe(busca.roteiro);
-  const comeco = comecoDe(busca.comeco);
+  // A curva tela a tela é de UMA versão por vez; dá para pôr outra por baixo, em cinza.
+  const ver = versaoDe(busca.ver, 'a')!;
+  const comRaw = versaoDe(busca.com, null);
+  const com = comRaw && comRaw !== ver ? comRaw : null;
   const agora = new Date();
-  const inicioDoPeriodo = desde(dias, agora);
-  const deCurva = roteiro === 'atual' ? new Date(Math.max(inicioDoPeriodo.getTime(), ROTEIRO_DESDE.getTime())) : inicioDoPeriodo;
-  const ateCurva = roteiro === 'atual' ? null : ROTEIRO_DESDE;
 
   let dados;
   try {
-    const [funil, base, linhasDaCurva, linhasAntes] = await Promise.all([
+    const [funil, base, principal, comparada] = await Promise.all([
       lerFunil(dias),
       lerLeads(),
-      deCurva < (ateCurva ?? agora) ? lerTelasDoIntervalo(
-            deCurva,
-            ateCurva,
-            roteiro === 'atual' ? comeco : null,
-            roteiro === 'atual' ? (comeco === 'antigo' ? ORDEM_INICIO_ANTIGO : ORDEM) : [],
-            roteiro === 'atual' ? CONDICIONAIS : CONDICIONAIS_DO_ROTEIRO_ANTERIOR,
-          ) : Promise.resolve([]),
-      // Base da comparação "vs. antes": o roteiro anterior inteiro.
-      roteiro === 'atual'
-        ? lerTelasDoIntervalo(ROTEIRO_ANTERIOR_DESDE, ROTEIRO_DESDE, null, [], CONDICIONAIS_DO_ROTEIRO_ANTERIOR)
-        : Promise.resolve([]),
+      curvaDaVersao(ver),
+      com ? curvaDaVersao(com) : Promise.resolve(null),
     ]);
-    dados = { ...funil, ...base, linhasDaCurva, linhasAntes };
+    dados = { ...funil, ...base, principal, comparada };
   } catch (e) {
     return <Erro>Não consegui ler o painel: {e instanceof ErroDoPainel ? e.message : 'erro inesperado'}.</Erro>;
   }
 
-  const { degraus, linhasDaCurva: linhas, linhasAntes, leads, perfil } = dados;
+  const { degraus, principal, comparada, leads, perfil } = dados;
   const inicio = desde(dias, agora).getTime();
   const doPeriodo = leads.filter((l) => new Date(l.criadoEm).getTime() >= inicio);
   const hoje = leads.filter((l) => new Date(l.criadoEm).getTime() >= desde(1, agora).getTime()).length;
@@ -64,16 +88,14 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
   const diasDeBase = dias === 365 ? Math.max(1, Math.ceil((agora.getTime() - primeiro) / 86_400_000)) : dias;
   const serie = serieDiaria(leads.map((l) => l.criadoEm), diasDaCurva, agora);
 
-  const telas =
-    roteiro === 'atual'
-      ? retencaoPorTela(linhas, CONDICIONAIS, comeco === 'antigo' ? ORDEM_INICIO_ANTIGO : ORDEM)
-      : retencaoPorTela(linhas, CONDICIONAIS_DO_ROTEIRO_ANTERIOR, []).map((t) => ({ ...t, rotulo: rotuloDoRoteiroAnterior(t.id) }));
-  const link = (r: string, c: string) => `/quiz/painel?dias=${dias}&roteiro=${r}&comeco=${c}`;
-  const { curva, base, omitidas } = trechoMedido(telas);
-  const antes = trechoMedido(
-    retencaoPorTela(linhasAntes, CONDICIONAIS_DO_ROTEIRO_ANTERIOR, []).map((t) => ({ ...t, rotulo: rotuloDoRoteiroAnterior(t.id) })),
-  );
-  const vsAntes = roteiro === 'atual' ? comparacaoComAnterior(curva, base, antes.curva, antes.base) : new Map<string, number | null>();
+  const { curva, base, telas } = principal;
+  const omitidas: TelaDoFunil[] = [];
+  // % de quem abriu a versão comparada que chegou a cada tela (casada pelo id ou pelo nome).
+  const diferenca = comparada ? comparacaoComAnterior(curva, base, comparada.curva, comparada.base) : new Map<string, number | null>();
+  const pctComparada = (t: TelaDoFunil): number | null => {
+    const d = diferenca.get(t.id);
+    return d === undefined || d === null || !base ? null : (100 * t.chegaram) / base - d;
+  };
   const fmtPp = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v).toFixed(1).replace('.', ',')} pp`;
   const queda = maiorQueda(telas);
   const condicionais = telas.filter((t) => t.condicional);
@@ -164,44 +186,48 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
               </p>
 
               <h3 className="mt-6 text-[13px] font-semibold" style={{ color: TEXTO.t2 }}>Retenção tela a tela</h3>
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px]">
-                {[
-                  { r: 'atual', rotulo: `Roteiro atual (desde ${dataHora(ROTEIRO_DESDE.toISOString())})` },
-                  { r: 'anterior', rotulo: 'Roteiro anterior' },
-                ].map((o) => (
-                  <Link
-                    key={o.r}
-                    href={link(o.r, comeco)}
-                    className="rounded-[8px] px-2.5 py-1"
-                    style={{ border: `1px solid ${roteiro === o.r ? TEMA.marca : SUPERFICIE.linha}`, color: roteiro === o.r ? TEXTO.t1 : TEXTO.t3 }}
-                  >
-                    {o.rotulo}
-                  </Link>
-                ))}
-                {roteiro === 'atual' &&
-                  [
-                    { c: 'novo', rotulo: 'Começo novo (capa com pergunta)' },
-                    { c: 'antigo', rotulo: 'Começo antigo (capa com botão)' },
-                  ].map((o) => (
-                    <Link
-                      key={o.c}
-                      href={link('atual', o.c)}
-                      className="rounded-[8px] px-2.5 py-1"
-                      style={{ border: `1px solid ${comeco === o.c ? TEMA.marca : SUPERFICIE.linha}`, color: comeco === o.c ? TEXTO.t1 : TEXTO.t3 }}
-                    >
-                      {o.rotulo}
-                    </Link>
-                  ))}
-              </div>
-              <p className="mt-1 text-[12px]" style={{ color: TEXTO.t3 }}>
-                {roteiro === 'atual'
-                  ? 'A curva conta só quem entrou depois da mudança de ordem, separada pela variante do teste A/B. Os números do topo seguem o período escolhido.'
-                  : 'A curva conta só quem entrou antes da mudança de ordem de 05/12 (o roteiro antigo, com as telas de projeção e plano).'}
+              {/* Formulário simples (GET): escolhe a versão e, se quiser, outra para comparar. */}
+              <form method="get" action="/quiz/painel" className="mt-2 flex flex-wrap items-end gap-2 text-[12px]">
+                <input type="hidden" name="dias" value={dias} />
+                <label className="grid gap-1" style={{ color: TEXTO.t3 }}>
+                  Ver
+                  <select name="ver" defaultValue={ver} className="rounded-[8px] px-2 py-1.5" style={{ background: SUPERFICIE.s2, color: TEXTO.t1, border: `1px solid ${SUPERFICIE.linha}` }}>
+                    {(Object.keys(VERSOES) as Versao[]).map((v) => (
+                      <option key={v} value={v}>{VERSOES[v].rotulo}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="grid gap-1" style={{ color: TEXTO.t3 }}>
+                  Comparar com (em cinza)
+                  <select name="com" defaultValue={com ?? ''} className="rounded-[8px] px-2 py-1.5" style={{ background: SUPERFICIE.s2, color: TEXTO.t1, border: `1px solid ${SUPERFICIE.linha}` }}>
+                    <option value="">Sem comparação</option>
+                    {(Object.keys(VERSOES) as Versao[]).map((v) => (
+                      <option key={v} value={v}>{VERSOES[v].rotulo}</option>
+                    ))}
+                  </select>
+                </label>
+                <button type="submit" className="rounded-[8px] px-3 py-1.5 font-semibold" style={{ background: TEMA.marca, color: '#fff' }}>
+                  {com ? 'Comparar' : 'Mostrar'}
+                </button>
+              </form>
+              <p className="mt-2 text-[12px]" style={{ color: TEXTO.t3 }}>
+                Mostrando <b style={{ color: TEXTO.t1 }}>{VERSOES[ver].rotulo}</b> ({num(base)} pessoas)
+                {comparada && com ? (
+                  <>
+                    {' '}contra <b style={{ color: TEXTO.t2 }}>{VERSOES[com].rotulo}</b> ({num(comparada.base)} pessoas, em cinza)
+                  </>
+                ) : null}
+                . A versão anterior vai de 03/12 a {dataHora(ROTEIRO_DESDE.toISOString())}; as novas A e B, daí em diante (cada visitante cai em uma das duas).
               </p>
               {curva.length >= 2 ? (
                 <>
                   <div className="mt-2">
-                    <CurvaRetencao curva={curva} base={base} queda={queda} />
+                    <CurvaRetencao
+                      curva={curva}
+                      base={base}
+                      queda={queda}
+                      comparacao={comparada ? curva.map((t) => pctComparada(t)) : undefined}
+                    />
                   </div>
                   <p className="mt-2 text-[13px]" style={{ color: TEXTO.t2 }}>
                     {queda ? (
@@ -214,44 +240,42 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
                     )}
                   </p>
                   <ol className="mt-4 divide-y text-[13px]" style={{ borderColor: SUPERFICIE.linhaFina }}>
-                    {curva.map((t, i) => (
-                      <li key={t.id} className="grid grid-cols-[28px_1fr_120px_64px_72px_80px_48px] items-center gap-3 py-1.5" style={{ borderColor: SUPERFICIE.linhaFina }}>
-                        <span style={{ color: TEXTO.t3 }}>{i + 1}</span>
-                        <span className="truncate" title={t.rotulo} style={{ color: queda?.id === t.id ? TEMA.atencao : TEXTO.t1 }}>{t.rotulo}</span>
-                        <Barra fracao={t.chegaram / base} cor={queda?.id === t.id ? TEMA.atencao : TEMA.marca} />
-                        <span className="text-right" style={{ color: TEXTO.t1 }}>{num(t.chegaram)}</span>
-                        <span
-                          className="text-right tabular-nums"
-                          title="Diferença, em pontos percentuais, no % de quem abriu o quiz e chegou a esta tela, contra o roteiro anterior"
-                          style={{
-                            color: (() => {
-                              const v = vsAntes.get(t.id);
-                              return v === undefined || v === null || Math.abs(v) < 0.5 ? TEXTO.t3 : v > 0 ? '#4ADE80' : '#FF6369';
-                            })(),
-                          }}
-                        >
-                          {roteiro !== 'atual' ? '' : (() => {
-                            const v = vsAntes.get(t.id);
-                            return v === undefined || v === null ? 'nova' : fmtPp(v);
-                          })()}
-                        </span>
-                        <span className="text-right" style={{ color: t.daAnterior !== null && t.daAnterior < 85 ? TEMA.atencao : TEXTO.t3 }}>
-                          {t.daAnterior === null ? '' : `${t.daAnterior}%`}
-                        </span>
-                        <span className="text-right" style={{ color: TEXTO.t3 }} title="Tempo mediano na tela">
-                          {t.medianaS === null ? '' : `${t.medianaS}s`}
-                        </span>
-                      </li>
-                    ))}
+                    {curva.map((t, i) => {
+                      const outra = pctComparada(t);
+                      const dif = comparada ? diferenca.get(t.id) : undefined;
+                      return (
+                        <li key={t.id} className="grid grid-cols-[28px_1fr_140px_56px_72px_64px_44px] items-center gap-3 py-1.5" style={{ borderColor: SUPERFICIE.linhaFina }}>
+                          <span style={{ color: TEXTO.t3 }}>{i + 1}</span>
+                          <span className="truncate" title={t.rotulo} style={{ color: queda?.id === t.id ? TEMA.atencao : TEXTO.t1 }}>{t.rotulo}</span>
+                          <span
+                            title={`${VERSOES[ver].curto}: ${((100 * t.chegaram) / base).toFixed(0)}% de quem abriu${outra !== null && com ? ` · ${VERSOES[com].curto}: ${outra.toFixed(0)}%` : ''}`}
+                          >
+                            <Barra fracao={t.chegaram / base} fundo={outra === null ? undefined : outra / 100} cor={queda?.id === t.id ? TEMA.atencao : TEMA.marca} />
+                          </span>
+                          <span className="text-right" style={{ color: TEXTO.t1 }}>{num(t.chegaram)}</span>
+                          <span
+                            className="text-right tabular-nums"
+                            title={com ? `Diferença em pontos percentuais contra ${VERSOES[com].rotulo}` : undefined}
+                            style={{ color: dif === undefined || dif === null || Math.abs(dif) < 0.5 ? TEXTO.t3 : dif > 0 ? '#4ADE80' : '#FF6369' }}
+                          >
+                            {!comparada ? '' : dif === undefined || dif === null ? 'nova' : fmtPp(dif)}
+                          </span>
+                          <span className="text-right" style={{ color: t.daAnterior !== null && t.daAnterior < 85 ? TEMA.atencao : TEXTO.t3 }}>
+                            {t.daAnterior === null ? '' : `${t.daAnterior}%`}
+                          </span>
+                          <span className="text-right" style={{ color: TEXTO.t3 }} title="Tempo mediano na tela">
+                            {t.medianaS === null ? '' : `${t.medianaS}s`}
+                          </span>
+                        </li>
+                      );
+                    })}
                   </ol>
                   <p className="mt-2 text-[12px]" style={{ color: TEXTO.t3 }}>
-                    Colunas: pessoas que chegaram até a tela ou passaram dela (funil: nunca sobe)
-                    {roteiro === 'atual'
-                      ? ` · vs. antes: quanto do total que abriu o quiz chegou à tela, contra o roteiro anterior (${num(antes.base)} pessoas de 03/12 a 05/12), em pontos percentuais; verde subiu, vermelho caiu, "nova" não existia antes`
-                      : ''}{' '}
-                    · % de quem chegou à tela comum anterior (âmbar abaixo de 85%) · tempo mediano na tela.
-                    {roteiro === 'atual' && base < 100 ? ` Ainda são só ${num(base)} pessoas no roteiro atual: diferenças pequenas podem ser acaso.` : ''}
-                    {omitidas.length ? ` ${omitidas.length} tela(s) antes do pico ficaram fora: rastro de antes da medição completa.` : ''}
+                    Barra colorida: quanto de quem abriu o quiz chegou até a tela ou passou dela (funil: nunca sobe).
+                    {comparada ? ' Barra cinza por baixo: o mesmo na versão comparada. Coluna em pp: diferença entre as duas (verde subiu, vermelho caiu, "nova" não existe na outra).' : ''}{' '}
+                    Depois: pessoas · {comparada ? 'diferença · ' : ''}% de quem chegou à tela anterior (âmbar abaixo de 85%) · tempo mediano na tela.
+                    {base < 100 ? ` Ainda são só ${num(base)} pessoas nesta versão: diferenças pequenas podem ser acaso.` : ''}
+                    {omitidas.length ? ` ${omitidas.length} tela(s) antes do pico ficaram fora.` : ''}
                   </p>
                   {condicionais.length ? (
                     <p className="mt-2 text-[12px]" style={{ color: TEXTO.t3 }}>

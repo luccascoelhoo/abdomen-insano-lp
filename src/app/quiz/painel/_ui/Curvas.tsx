@@ -94,8 +94,34 @@ export function CurvaDoVideo({
   );
 }
 
+/** Linha que pula os pontos sem valor (tela que não existe na versão comparada). */
+function caminhoComFalhas(valores: (number | null)[], x: (i: number) => number, y: (v: number) => number): string {
+  let d = '';
+  let emLinha = false;
+  valores.forEach((v, i) => {
+    if (v === null) {
+      emLinha = false;
+      return;
+    }
+    d += `${emLinha ? 'L' : 'M'}${x(i).toFixed(1)},${y(Math.max(0, Math.min(100, v))).toFixed(1)} `;
+    emLinha = true;
+  });
+  return d.trim();
+}
+
 /** Retenção tela a tela, em % do pico. A maior queda ganha a cor de atenção. */
-export function CurvaRetencao({ curva, base, queda }: { curva: TelaDoFunil[]; base: number; queda: TelaDoFunil | null }) {
+export function CurvaRetencao({
+  curva,
+  base,
+  queda,
+  comparacao,
+}: {
+  curva: TelaDoFunil[];
+  base: number;
+  queda: TelaDoFunil | null;
+  /** % da versão comparada em cada tela da curva (null = tela que não existe nela), desenhada em cinza. */
+  comparacao?: (number | null)[];
+}) {
   if (curva.length < 2 || base === 0) return null;
   const y = (v: number) => M.t + (H - M.t - M.b) * (1 - v / 100);
   const passo = (W - M.l - M.r) / (curva.length - 1);
@@ -110,6 +136,15 @@ export function CurvaRetencao({ curva, base, queda }: { curva: TelaDoFunil[]; ba
           <text x={M.l - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill={TEXTO.t3}>{v}%</text>
         </g>
       ))}
+      {comparacao && (
+        <path
+          d={caminhoComFalhas(comparacao, x, y)}
+          fill="none"
+          stroke="#8a8a8a"
+          strokeWidth="2"
+          strokeDasharray="5 4"
+        />
+      )}
       <path d={`${linha} L${x(curva.length - 1)},${y(0)} L${x(0)},${y(0)} Z`} fill={TEMA.marcaFraco} />
       <path d={linha} fill="none" stroke={TEMA.marca} strokeWidth="2" strokeLinejoin="round" />
       {curva.map((t, i) => {

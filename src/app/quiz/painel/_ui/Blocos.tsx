@@ -99,11 +99,25 @@ export function Periodo({ base, atual, opcoes, extra = '' }: { base: string; atu
 }
 
 /** Barra horizontal com valor: proporção legível sem biblioteca de gráfico. */
-export function Barra({ fracao, cor = TEMA.marca }: { fracao: number; cor?: string }) {
+export function Barra({ fracao, cor = TEMA.marca, fundo }: { fracao: number; cor?: string; fundo?: number }) {
   const largura = Math.max(0, Math.min(1, fracao)) * 100;
+  if (fundo === undefined) {
+    return (
+      <span className="block h-2 w-full overflow-hidden rounded-full" style={{ background: SUPERFICIE.s3 }} aria-hidden="true">
+        <span className="block h-full rounded-full" style={{ width: `${largura}%`, minWidth: largura > 0 ? 3 : 0, background: cor }} />
+      </span>
+    );
+  }
+  // Comparação: a versão comparada em cinza, mais grossa, por baixo; a escolhida
+  // em cor, mais fina, por cima. Assim as duas aparecem mesmo quando uma é maior.
+  const larguraFundo = Math.max(0, Math.min(1, fundo)) * 100;
   return (
-    <span className="block h-2 w-full overflow-hidden rounded-full" style={{ background: SUPERFICIE.s3 }} aria-hidden="true">
-      <span className="block h-full rounded-full" style={{ width: `${largura}%`, minWidth: largura > 0 ? 3 : 0, background: cor }} />
+    <span className="relative block h-3 w-full overflow-hidden rounded-full" style={{ background: SUPERFICIE.s3 }} aria-hidden="true">
+      <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${larguraFundo}%`, background: '#6b6b6b' }} />
+      <span
+        className="absolute left-0 rounded-full"
+        style={{ top: '25%', height: '50%', width: `${largura}%`, minWidth: largura > 0 ? 3 : 0, background: cor }}
+      />
     </span>
   );
 }
