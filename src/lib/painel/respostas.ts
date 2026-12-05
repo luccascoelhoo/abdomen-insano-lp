@@ -49,6 +49,18 @@ const semMarcacao = (s: string) => s.replace(/\*\*/g, '').replace(/\s+/g, ' ').t
 
 /** As perguntas de opção do quiz, na ordem em que aparecem. */
 export const PERGUNTAS: Pergunta[] = telasQuiz.flatMap((t) => {
+  // A capa pode trazer a primeira pergunta ("Qual abdômen você quer?") dentro dela.
+  if (t.k === 'inicio' && t.pergunta) {
+    const p = t.pergunta;
+    return [
+      {
+        chave: p.chave,
+        titulo: semMarcacao(p.chamada.replace(/\?.*$/, '?')),
+        multipla: false,
+        opcoes: Object.fromEntries(p.opcoes.map((o) => [o.v, semMarcacao(o.rotulo)])),
+      },
+    ];
+  }
   if (!('chave' in t) || !t.chave || !('opcoes' in t) || !Array.isArray(t.opcoes)) return [];
   const chave = String(t.chave);
   const titulo = 'pergunta' in t && typeof t.pergunta === 'string' ? t.pergunta : 'titulo' in t ? String(t.titulo) : chave;

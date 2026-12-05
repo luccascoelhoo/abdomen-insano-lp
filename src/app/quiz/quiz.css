@@ -482,7 +482,15 @@ button.quiz__voltar:active {
   color: #111;
 }
 .q-inicio__titulo b {
-  color: var(--q-laranja-texto);
+  /* Laranja vivo da marca (o degradê do app, #FF6B00 → #FF3B30). O #c2410c
+     de antes saía queimado, sem convidar (pedido de 05/12/2026). */
+  color: #ff5a1f;
+  background: linear-gradient(90deg, #ff6b00, #ff3b30);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 /* A foto (1100x1124) tem o rosto no alto e o abdômen embaixo (62% a 94% da
    altura). A caixa mantém SEMPRE a proporção 5:4 e, em tela baixa, fica mais
@@ -523,6 +531,29 @@ button.quiz__voltar:active {
 .q-inicio__sub b {
   font-weight: 800;
   color: #111;
+}
+
+/* Capa que já pergunta (05/12/2026): promessa, apoio e os cartões com foto. */
+.q-inicio--pergunta .q-inicio__titulo {
+  font-size: clamp(23px, 6.6vw, 32px);
+}
+.q-inicio--pergunta .q-inicio__sub {
+  margin: 10px 0 14px;
+}
+.q-inicio__chamada {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #ff5a1f;
+}
+.q-inicio__cards {
+  width: 100%;
+  text-align: left;
+}
+.q-inicio--pergunta .q-inicio__credito {
+  margin-top: 14px;
 }
 
 /* Botão de iniciar: verde 3D, o mesmo do botão de compra da página de vendas
@@ -718,7 +749,8 @@ button.quiz__voltar:active {
 .q-card__foto {
   position: relative;
   display: block;
-  background: #000;
+  /* Fotos em fundo cinza claro (05/12/2026): no preto o recorte ficava serrilhado. */
+  background: #ececec;
   aspect-ratio: 420 / 449;
 }
 .q-card__foto img {
@@ -1375,4 +1407,12 @@ button.quiz__voltar:active {
 /* Antes e depois do Igor na tela de autoridade (sem recorte de 16:10). */
 .q-info__comparador {
   margin-top: 22px;
+}
+
+/* Desempenho no celular (05/12/2026): o granulado do site é uma camada fixa de
+   tela inteira por cima de tudo, e o quiz anima a tela a cada resposta. No quiz
+   ele não aparece (fundo claro e liso), então sai e o celular compõe uma camada
+   a menos em cada transição. */
+body:has(.quiz) .grain {
+  display: none;
 }

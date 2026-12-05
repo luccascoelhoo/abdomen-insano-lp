@@ -10,16 +10,17 @@ import { BotaoContinuar } from './comum';
 /** Tela de conteúdo entre as perguntas: destaque opcional, texto e botão. */
 export function TelaInfo({ tela, respostas, avancar }: PropsTela<TelaInfoT>) {
   const destaque = texto(tela.destaque, respostas);
+  const img = texto(tela.img, respostas);
   return (
     <section className="q-info">
       {destaque && <p className="q-info__destaque">{destaque}</p>}
       <h1 className={`q-titulo${destaque ? ' q-titulo--apoio' : ''}`}>
         <Rico texto={texto(tela.titulo, respostas)} />
       </h1>
-      {tela.img && !tela.comparador && (
+      {img && !tela.comparador && (
         <div className="q-info__img">
           <Image
-            src={tela.img}
+            src={img}
             alt=""
             fill
             sizes="(max-width: 560px) 100vw, 520px"
