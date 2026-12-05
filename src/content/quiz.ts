@@ -137,7 +137,7 @@ const DEPOIS_DO_INICIO: Tela[] = [  {
     k: 'lista',
     bloco: 1,
     chave: 'gorduraLocal',
-    titulo: 'Onde a gordura mais teima em ficar?',
+    titulo: 'Qual é o lugar que mais acumula gordura no seu corpo?',
     opcoes: opcoes([
       ['barriga', 'Na barriga'],
       ['flancos', 'Nos flancos (o pneuzinho)'],
@@ -145,18 +145,8 @@ const DEPOIS_DO_INICIO: Tela[] = [  {
       ['todo', 'No corpo todo por igual'],
     ]),
   },
-  {
-    k: 'lista',
-    bloco: 1,
-    chave: 'tipoBarriga',
-    titulo: 'Como é a sua barriga hoje?',
-    opcoes: opcoes([
-      ['cerveja', 'Barriga de cerveja e comida'],
-      ['inchada', 'Estufada, vive inchada'],
-      ['mole', 'Mole, dá pra apertar'],
-      ['coberta', 'Firme, mas coberta de gordura'],
-    ]),
-  },
+  // "Como é a sua barriga hoje?" (tipoBarriga) saiu na revisão de copy de 05/12/2026:
+  // a resposta não era usada em nenhuma conta nem texto.
   { k: 'capa', bloco: 1 },
 
   /* =========================== BLOCO 2 — SEU HISTÓRICO =========================== */
@@ -201,7 +191,7 @@ const DEPOIS_DO_INICIO: Tela[] = [  {
     bloco: 2,
     chave: 'impediu',
     quando: (r) => !nuncaTentou(r),
-    titulo: 'O que te impediu de definir o abdômen antes?',
+    titulo: 'Por que você não conseguiu definir o abdômen antes?',
     sub: 'Escolha todas que se aplicam',
     opcoes: [
       { v: 'motivacao', rotulo: 'Falta de motivação' },
@@ -277,7 +267,7 @@ const DEPOIS_DO_INICIO: Tela[] = [  {
     k: 'lista', // → app: session_time
     bloco: 3,
     chave: 'tempoTreino',
-    titulo: 'Quanto tempo você tem por treino?',
+    titulo: 'Quanto tempo disponível você tem para treinar?',
     opcoes: opcoes([['30_45', '30 a 45 minutos'], ['60', 'Cerca de 1 hora'], ['90_plus', '1h30 ou mais']]),
   },
   {
@@ -298,7 +288,7 @@ const DEPOIS_DO_INICIO: Tela[] = [  {
     k: 'multi',
     bloco: 3,
     chave: 'lesoes',
-    titulo: 'Sente dor ou tem alguma lesão?',
+    titulo: 'Sente dor ao fazer algum exercício ou já teve alguma lesão?',
     sub: 'Marque tudo que se aplica: o treino respeita esses pontos',
     opcoes: opcoesDoApp(LISTAS_DO_APP.injuries, 'Nenhuma, estou 100%', { Cervical: 'Cervical (pescoço)' }),
   },
