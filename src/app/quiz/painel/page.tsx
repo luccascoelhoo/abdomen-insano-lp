@@ -32,7 +32,13 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
     const [funil, base, linhasDaCurva] = await Promise.all([
       lerFunil(dias),
       lerLeads(),
-      deCurva < (ateCurva ?? agora) ? lerTelasDoIntervalo(deCurva, ateCurva, roteiro === 'atual' ? comeco : null) : Promise.resolve([]),
+      deCurva < (ateCurva ?? agora) ? lerTelasDoIntervalo(
+            deCurva,
+            ateCurva,
+            roteiro === 'atual' ? comeco : null,
+            roteiro === 'atual' ? (comeco === 'antigo' ? ORDEM_INICIO_ANTIGO : ORDEM) : [],
+            roteiro === 'atual' ? CONDICIONAIS : CONDICIONAIS_DO_ROTEIRO_ANTERIOR,
+          ) : Promise.resolve([]),
     ]);
     dados = { ...funil, ...base, linhasDaCurva };
   } catch (e) {
@@ -215,7 +221,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
                     ))}
                   </ol>
                   <p className="mt-2 text-[12px]" style={{ color: TEXTO.t3 }}>
-                    Colunas: pessoas que viram a tela · % de quem viu a tela comum anterior (âmbar abaixo de 85%) · tempo mediano na tela.
+                    Colunas: pessoas que chegaram até a tela ou passaram dela (funil: nunca sobe) · % de quem chegou à tela comum anterior (âmbar abaixo de 85%) · tempo mediano na tela.
                     {omitidas.length ? ` ${omitidas.length} tela(s) antes do pico ficaram fora: rastro de antes da medição completa.` : ''}
                   </p>
                   {condicionais.length ? (

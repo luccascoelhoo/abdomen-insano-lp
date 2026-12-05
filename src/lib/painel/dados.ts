@@ -294,11 +294,23 @@ export const comecoDe = (v: string | undefined): Comeco => (v === 'antigo' ? 'an
 type EventoBruto = { sessao: string; tela: string; indice: number; indice_anterior: number | null; ms_anterior: number | null; origem: string | null };
 
 /**
- * A curva tela a tela de um intervalo, calculada aqui a partir dos eventos (o
- * mesmo que `quiz_painel_telas` faz no banco, mas com fim do intervalo e filtro
- * pela variante do começo do teste A/B, que vai no `origem` como `|inicio-novo`).
+ * A curva tela a tela de um intervalo, calculada aqui a partir dos eventos, com
+ * fim do intervalo e filtro pela variante do começo do teste A/B (que vai no
+ * `origem` como `|inicio-novo`).
+ *
+ * É um FUNIL: cada tela do caminho comum conta quem chegou até ela OU passou
+ * dela (a tela mais adiante que a pessoa viu). Assim uma etapa nunca tem mais
+ * gente que a anterior, mesmo quando um evento se perde no caminho (o celular
+ * fecha antes de enviar) ou a pessoa volta uma tela. As condicionais (só
+ * aparecem conforme a resposta) contam quem as viu de fato.
  */
-export async function lerTelasDoIntervalo(de: Date, ate: Date | null, comeco: Comeco | null): Promise<LinhaTela[]> {
+export async function lerTelasDoIntervalo(
+  de: Date,
+  ate: Date | null,
+  comeco: Comeco | null,
+  ordem: string[] = [],
+  condicionais: Set<string> = new Set(),
+): Promise<LinhaTela[]> {
   const db = banco();
   const [eventos, testes] = await Promise.all([
     lerTudo<EventoBruto>('telas', (a, b) => {
@@ -341,7 +353,25 @@ export async function lerTelasDoIntervalo(de: Date, ate: Date | null, comeco: Co
     const m = o.length >> 1;
     return Math.round(((o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2) / 1000) * 10) / 10;
   };
+  // Posição de cada tela no caminho: a ordem do roteiro, ou, sem ela (roteiro
+  // anterior, que não está mais no código), a menor posição vista nos eventos.
+  const posicao = new Map<string, number>(
+    ordem.length ? ordem.map((id, i) => [id, i]) : [...porTela.entries()].map(([tela, t]) => [tela, t.menor]),
+  );
+  // A tela mais adiante do caminho comum que cada pessoa viu.
+  const maisLonge = new Map<string, number>();
+  for (const e of validos) {
+    const pos = posicao.get(e.tela);
+    if (pos === undefined || condicionais.has(e.tela)) continue;
+    maisLonge.set(e.sessao, Math.max(maisLonge.get(e.sessao) ?? -1, pos));
+  }
+  const alcances = [...maisLonge.values()];
   return [...porTela.entries()]
-    .map(([tela, t]) => ({ tela, menor_indice: t.menor, sessoes: t.sessoes.size, mediana_s: mediana(t.tempos) }))
+    .filter(([tela]) => posicao.has(tela))
+    .map(([tela, t]) => {
+      const pos = posicao.get(tela)!;
+      const sessoes = condicionais.has(tela) ? t.sessoes.size : alcances.filter((a) => a >= pos).length;
+      return { tela, menor_indice: pos, sessoes, mediana_s: mediana(t.tempos) };
+    })
     .sort((a, b) => a.menor_indice - b.menor_indice);
 }
