@@ -285,6 +285,9 @@ export async function lerMedicao(agora = new Date()): Promise<SaudeDaMedicao> {
  */
 export const ROTEIRO_DESDE = new Date('2026-12-05T17:26:25Z');
 
+/** Começo do roteiro anterior (o tráfego do quiz entrou em 03/12/2026), base da comparação. */
+export const ROTEIRO_ANTERIOR_DESDE = new Date('2026-12-03T03:00:00Z');
+
 export type Roteiro = 'atual' | 'anterior';
 export type Comeco = 'novo' | 'antigo';
 

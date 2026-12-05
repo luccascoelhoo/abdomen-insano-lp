@@ -62,10 +62,10 @@ export function rotuloDaTela(id: string): string {
     oferta: 'Oferta',
   };
   if (fixos[t.k]) return fixos[t.k];
-  const texto =
-    ('pergunta' in t && typeof t.pergunta === 'string' && t.pergunta) ||
-    ('titulo' in t && typeof t.titulo === 'string' && t.titulo) ||
-    id;
+  // Título que depende das respostas: o texto padrão (sem respostas), para a
+  // tela ter um nome estável e casar com o roteiro anterior na comparação.
+  const titulo = 'titulo' in t ? (typeof t.titulo === 'function' ? t.titulo({}) : t.titulo) : undefined;
+  const texto = ('pergunta' in t && typeof t.pergunta === 'string' && t.pergunta) || (typeof titulo === 'string' && titulo) || id;
   const curto = semMarcacao(texto);
   return t.k === 'info' ? `Aviso: ${curto}` : curto;
 }
@@ -94,6 +94,31 @@ const ROTULOS_DO_ROTEIRO_ANTERIOR: Record<string, string> = {
   plano: 'O plano',
 };
 export const rotuloDoRoteiroAnterior = (id: string): string => ROTULOS_DO_ROTEIRO_ANTERIOR[id] ?? rotuloDaTela(id);
+
+/**
+ * Comparação com o roteiro anterior, tela a tela: quanto do total que abriu o
+ * quiz chegou a cada tela antes e agora, em pontos percentuais. Casa a tela pelo
+ * id e, se o id mudou (aviso que trocou de posição), pelo nome.
+ */
+export function comparacaoComAnterior(
+  agora: TelaDoFunil[],
+  baseAgora: number,
+  antes: TelaDoFunil[],
+  baseAntes: number,
+): Map<string, number | null> {
+  const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+  const porId = new Map(antes.map((t) => [t.id, t.chegaram]));
+  const porNome = new Map(antes.map((t) => [norm(t.rotulo), t.chegaram]));
+  const out = new Map<string, number | null>();
+  for (const t of agora) {
+    const velho = porId.get(t.id) ?? porNome.get(norm(t.rotulo));
+    out.set(
+      t.id,
+      velho === undefined || !baseAntes || !baseAgora ? null : Math.round(((t.chegaram / baseAgora - velho / baseAntes) * 1000)) / 10,
+    );
+  }
+  return out;
+}
 
 /** Telas que só aparecem conforme a resposta: menos gente nelas não é abandono. */
 export const CONDICIONAIS = new Set(ORDEM.filter((_, i) => 'quando' in telasQuiz[i] && telasQuiz[i].quando));

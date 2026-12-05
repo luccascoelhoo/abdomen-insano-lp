@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { logado } from '@/lib/quiz-painel';
 import { CORTES } from '@/content/quiz-score';
-import { CONDICIONAIS, DEGRAUS, ORDEM, ORDEM_INICIO_ANTIGO, maiorQueda, retencaoPorTela, rotuloDoRoteiroAnterior, trechoMedido } from '@/lib/painel/funil';
-import { ErroDoPainel, PERIODOS, ROTEIRO_DESDE, comecoDe, desde, diasDoPeriodo, lerFunil, lerLeads, lerTelasDoIntervalo, roteiroDe } from '@/lib/painel/dados';
+import { CONDICIONAIS, DEGRAUS, ORDEM, ORDEM_INICIO_ANTIGO, comparacaoComAnterior, maiorQueda, retencaoPorTela, rotuloDoRoteiroAnterior, trechoMedido } from '@/lib/painel/funil';
+import { ErroDoPainel, PERIODOS, ROTEIRO_ANTERIOR_DESDE, ROTEIRO_DESDE, comecoDe, desde, diasDoPeriodo, lerFunil, lerLeads, lerTelasDoIntervalo, roteiroDe } from '@/lib/painel/dados';
 import { dataHora } from '@/lib/painel/tempo';
 import { calcularTaxa, pct1 } from '@/lib/painel/taxa';
 import { serieDiaria } from '@/lib/painel/tempo';
@@ -29,7 +29,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
 
   let dados;
   try {
-    const [funil, base, linhasDaCurva] = await Promise.all([
+    const [funil, base, linhasDaCurva, linhasAntes] = await Promise.all([
       lerFunil(dias),
       lerLeads(),
       deCurva < (ateCurva ?? agora) ? lerTelasDoIntervalo(
@@ -39,13 +39,17 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
             roteiro === 'atual' ? (comeco === 'antigo' ? ORDEM_INICIO_ANTIGO : ORDEM) : [],
             roteiro === 'atual' ? CONDICIONAIS : CONDICIONAIS_DO_ROTEIRO_ANTERIOR,
           ) : Promise.resolve([]),
+      // Base da comparação "vs. antes": o roteiro anterior inteiro.
+      roteiro === 'atual'
+        ? lerTelasDoIntervalo(ROTEIRO_ANTERIOR_DESDE, ROTEIRO_DESDE, null, [], CONDICIONAIS_DO_ROTEIRO_ANTERIOR)
+        : Promise.resolve([]),
     ]);
-    dados = { ...funil, ...base, linhasDaCurva };
+    dados = { ...funil, ...base, linhasDaCurva, linhasAntes };
   } catch (e) {
     return <Erro>Não consegui ler o painel: {e instanceof ErroDoPainel ? e.message : 'erro inesperado'}.</Erro>;
   }
 
-  const { degraus, linhasDaCurva: linhas, leads, perfil } = dados;
+  const { degraus, linhasDaCurva: linhas, linhasAntes, leads, perfil } = dados;
   const inicio = desde(dias, agora).getTime();
   const doPeriodo = leads.filter((l) => new Date(l.criadoEm).getTime() >= inicio);
   const hoje = leads.filter((l) => new Date(l.criadoEm).getTime() >= desde(1, agora).getTime()).length;
@@ -66,6 +70,11 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
       : retencaoPorTela(linhas, CONDICIONAIS_DO_ROTEIRO_ANTERIOR, []).map((t) => ({ ...t, rotulo: rotuloDoRoteiroAnterior(t.id) }));
   const link = (r: string, c: string) => `/quiz/painel?dias=${dias}&roteiro=${r}&comeco=${c}`;
   const { curva, base, omitidas } = trechoMedido(telas);
+  const antes = trechoMedido(
+    retencaoPorTela(linhasAntes, CONDICIONAIS_DO_ROTEIRO_ANTERIOR, []).map((t) => ({ ...t, rotulo: rotuloDoRoteiroAnterior(t.id) })),
+  );
+  const vsAntes = roteiro === 'atual' ? comparacaoComAnterior(curva, base, antes.curva, antes.base) : new Map<string, number | null>();
+  const fmtPp = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v).toFixed(1).replace('.', ',')} pp`;
   const queda = maiorQueda(telas);
   const condicionais = telas.filter((t) => t.condicional);
 
@@ -206,11 +215,26 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
                   </p>
                   <ol className="mt-4 divide-y text-[13px]" style={{ borderColor: SUPERFICIE.linhaFina }}>
                     {curva.map((t, i) => (
-                      <li key={t.id} className="grid grid-cols-[28px_1fr_120px_64px_80px_48px] items-center gap-3 py-1.5" style={{ borderColor: SUPERFICIE.linhaFina }}>
+                      <li key={t.id} className="grid grid-cols-[28px_1fr_120px_64px_72px_80px_48px] items-center gap-3 py-1.5" style={{ borderColor: SUPERFICIE.linhaFina }}>
                         <span style={{ color: TEXTO.t3 }}>{i + 1}</span>
                         <span className="truncate" title={t.rotulo} style={{ color: queda?.id === t.id ? TEMA.atencao : TEXTO.t1 }}>{t.rotulo}</span>
                         <Barra fracao={t.chegaram / base} cor={queda?.id === t.id ? TEMA.atencao : TEMA.marca} />
                         <span className="text-right" style={{ color: TEXTO.t1 }}>{num(t.chegaram)}</span>
+                        <span
+                          className="text-right tabular-nums"
+                          title="Diferença, em pontos percentuais, no % de quem abriu o quiz e chegou a esta tela, contra o roteiro anterior"
+                          style={{
+                            color: (() => {
+                              const v = vsAntes.get(t.id);
+                              return v === undefined || v === null || Math.abs(v) < 0.5 ? TEXTO.t3 : v > 0 ? '#4ADE80' : '#FF6369';
+                            })(),
+                          }}
+                        >
+                          {roteiro !== 'atual' ? '' : (() => {
+                            const v = vsAntes.get(t.id);
+                            return v === undefined || v === null ? 'nova' : fmtPp(v);
+                          })()}
+                        </span>
                         <span className="text-right" style={{ color: t.daAnterior !== null && t.daAnterior < 85 ? TEMA.atencao : TEXTO.t3 }}>
                           {t.daAnterior === null ? '' : `${t.daAnterior}%`}
                         </span>
@@ -221,7 +245,12 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
                     ))}
                   </ol>
                   <p className="mt-2 text-[12px]" style={{ color: TEXTO.t3 }}>
-                    Colunas: pessoas que chegaram até a tela ou passaram dela (funil: nunca sobe) · % de quem chegou à tela comum anterior (âmbar abaixo de 85%) · tempo mediano na tela.
+                    Colunas: pessoas que chegaram até a tela ou passaram dela (funil: nunca sobe)
+                    {roteiro === 'atual'
+                      ? ` · vs. antes: quanto do total que abriu o quiz chegou à tela, contra o roteiro anterior (${num(antes.base)} pessoas de 03/12 a 05/12), em pontos percentuais; verde subiu, vermelho caiu, "nova" não existia antes`
+                      : ''}{' '}
+                    · % de quem chegou à tela comum anterior (âmbar abaixo de 85%) · tempo mediano na tela.
+                    {roteiro === 'atual' && base < 100 ? ` Ainda são só ${num(base)} pessoas no roteiro atual: diferenças pequenas podem ser acaso.` : ''}
                     {omitidas.length ? ` ${omitidas.length} tela(s) antes do pico ficaram fora: rastro de antes da medição completa.` : ''}
                   </p>
                   {condicionais.length ? (
