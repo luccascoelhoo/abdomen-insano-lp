@@ -116,7 +116,8 @@ export interface TelaInfo extends Base {
   k: 'info';
   titulo: Texto;
   linhas: Texto[];
-  img?: string;
+  /** Foto acima do texto; pode depender das respostas (ex.: quem bebe vê a cerveja). */
+  img?: Texto;
   /** object-position da foto (ex.: '50% 20%' para mostrar o rosto). */
   imgPosicao?: string;
   /** Antes e depois de arrastar (montagem com as duas metades), no lugar da foto. */

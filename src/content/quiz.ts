@@ -51,54 +51,6 @@ const textoObstaculo: Record<string, string> = {
     'Você registra cada série no app e **vê a evolução semana a semana**. Progresso visível é o que mantém a motivação.',
 };
 
-/* ---------- resumo do caso (tela "Então, resumindo o seu caso") ---------- */
-const DIFICULDADE: Record<string, string> = {
-  consistency: 'manter a constância',
-  habits: 'os maus hábitos',
-  time: 'a falta de tempo',
-  motivation: 'a falta de motivação',
-};
-const TENTATIVA: Record<string, string> = {
-  abdominal: 'abdominal todo dia',
-  dieta: 'dieta restritiva',
-  jejum: 'jejum intermitente',
-  cardio: 'muito cardio',
-  suplemento: 'termogênico ou suplemento',
-};
-const HABITO: Record<string, string> = {
-  belisca: 'beliscar à noite',
-  delivery: 'o delivery',
-  refri: 'o refrigerante',
-  pula: 'pular refeições',
-  doce: 'o doce',
-};
-const juntarE = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} e ${xs[xs.length - 1]}`);
-
-function resumoDificuldade(r: Respostas): string {
-  const d = DIFICULDADE[String(r.obstaculo)];
-  return d ? `Hoje, o que mais te trava é **${d}**.` : '';
-}
-function resumoTentativas(r: Respostas): string {
-  if (nuncaTentou(r)) return 'Você ainda não tentou definir o abdômen a sério.';
-  const t = lista(r.jaTentou).map((v) => TENTATIVA[v]).filter(Boolean);
-  const depois =
-    r.dietaAntes === 'barriga-ficou'
-      ? ', e a barriga foi a última a sair'
-      : r.dietaAntes === 'voltou'
-        ? ', e o peso voltou'
-        : r.dietaAntes === 'fome'
-          ? ', e a fome venceu'
-          : '';
-  return t.length ? `Você já tentou **${juntarE(t)}**${depois}.` : `Você já tentou antes${depois}, e o abdômen não apareceu.`;
-}
-function resumoHabitos(r: Respostas): string {
-  const h = lista(r.habitos).map((v) => HABITO[v]).filter(Boolean);
-  if (r.alcool === 'semana') h.push('a bebida durante a semana');
-  else if (r.alcool === 'fds') h.push('a bebida do fim de semana');
-  if (!h.length) return '';
-  return `E no dia a dia, **${juntarE(h)}** ${h.length > 1 ? 'pesam' : 'pesa'} na conta.`;
-}
-
 /* ===================== OS DOIS COMEÇOS (TESTE A/B, 05/12/2026) =====================
    O fim é o mesmo nas duas versões; muda só o começo. A variante é sorteada por
    visitante (`lib/quiz-variante.ts`) e vai nos eventos (`origem`) e no lead
@@ -201,7 +153,9 @@ const DEPOIS_DO_INICIO: Tela[] = [
   // a resposta não era usada em nenhuma conta nem texto.
   { k: 'capa', bloco: 1 },
 
-  /* P · PROBLEMA: a maior dificuldade vem primeiro, depois o que já tentou e os hábitos */
+  /* P · PROBLEMA: a maior dificuldade vem primeiro, depois o que já tentou e os hábitos
+     (as telas "Então, resumindo o seu caso", "E se nada mudar…" e "Agora, o seu plano"
+     estão guardadas na branch quiz/spin-telas-guardadas, para depois) */
 
   {
     k: 'lista', // → app: biggest_obstacle
@@ -296,33 +250,9 @@ const DEPOIS_DO_INICIO: Tela[] = [
     opcoes: opcoes([['nunca', 'Não bebo'], ['fds', 'Só no fim de semana'], ['semana', 'Várias vezes na semana']]),
   },
 
-  {
-    // SPIN, confirmação do problema (script 8.P.3Q: "pelo que eu entendi, hoje
-    // seus principais desafios são..."): devolve à pessoa, com as palavras dela,
-    // o que ela respondeu até aqui.
-    k: 'info',
-    bloco: 2,
-    titulo: 'Então, resumindo o seu caso',
-    linhas: [resumoDificuldade, resumoTentativas, resumoHabitos, 'Agora pensa no que acontece se nada mudar.'],
-    botao: 'Faz sentido',
-  },
 
-  /* I · IMPLICAÇÃO: o custo de ficar como está, e por que não deu certo até hoje */
+  /* I · IMPLICAÇÃO: por que não deu certo até hoje */
 
-  {
-    // SPIN, implicação (script 8.P.3Q: "e o que vai acontecer se você não
-    // resolver isso nos próximos meses?"): a pessoa diz o custo de ficar como está.
-    k: 'lista',
-    bloco: 2,
-    chave: 'seNadaMudar',
-    titulo: 'E se nada mudar nos próximos 6 meses, o que mais te incomodaria?',
-    opcoes: opcoes([
-      ['camisa', 'Continuar sem coragem de tirar a camisa'],
-      ['cresce', 'A barriga crescer e ficar mais difícil de tirar'],
-      ['saude', 'A saúde e a disposição piorarem'],
-      ['desiste', 'Continuar começando e desistindo'],
-    ]),
-  },
 
   {
     // Virada do problema para a solução. Reescrita em 05/12/2026: o texto
@@ -443,19 +373,6 @@ const DEPOIS_DO_INICIO: Tela[] = [
 
   /* O PLANO: treino, rotina, alimentação e números (só depois que a pessoa quer resolver) */
 
-  {
-    // Ponte para as perguntas do plano: elas só fazem sentido depois que a pessoa
-    // entendeu o problema e quer resolver (reunião de 05/12/2026: "a carroça
-    // estava na frente dos bois").
-    k: 'info',
-    bloco: 3,
-    titulo: 'Agora, o seu plano',
-    linhas: [
-      'Faltam poucas perguntas pra montar o seu **Plano Capa Zero**: onde e quanto você treina, e como é a sua rotina.',
-      'É com elas que o treino e a alimentação saem do seu jeito, e não de uma planilha pronta.',
-    ],
-    botao: 'Montar o meu plano',
-  },
 
   {
     k: 'lista', // → app: training_experience
@@ -570,6 +487,9 @@ const DEPOIS_DO_INICIO: Tela[] = [
     k: 'info',
     bloco: 4,
     titulo: (r) => (bebe(r) ? 'Cabe o churras de domingo e a breja de qualidade' : 'Sem dieta de sofrimento'),
+    // Fotos pedidas na reunião de 05/12/2026: amigos no churrasco, o cara definido sem exagero.
+    img: (r) => (bebe(r) ? '/img/quiz/churras-cerveja.webp' : '/img/quiz/churras-almoco.webp'),
+    imgPosicao: '50% 35%',
     linhas: [
       'O seu plano alimentar é calculado a partir do seu peso, da sua rotina e **do que você gosta de comer**.',
       (r) =>
