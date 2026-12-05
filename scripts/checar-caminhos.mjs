@@ -74,6 +74,9 @@ const dataISO = (d) => d.toISOString().slice(0, 10);
 /** Uma resposta sorteada para a tela, no formato que o componente grava. */
 function respostaPara(tela) {
   switch (tela.k) {
+    // A capa pode trazer a primeira pergunta ("Qual abdômen você quer?") dentro dela.
+    case 'inicio':
+      return tela.pergunta ? { [tela.pergunta.chave]: sortear(tela.pergunta.opcoes).v } : null;
     case 'cards':
     case 'lista':
       return { [tela.chave]: sortear(tela.opcoes).v };
@@ -101,7 +104,14 @@ function respostaPara(tela) {
 function textosDaTela(tela, r) {
   const t = [];
   for (const campo of ['titulo', 'sub', 'pergunta', 'botao', 'aviso', 'destaque', 'nota', 'credito']) {
-    if (tela[campo] !== undefined) t.push([campo, texto(tela[campo], r)]);
+    if (tela[campo] === undefined) continue;
+    // Na capa, `pergunta` é a primeira pergunta (chamada + cartões), não um texto.
+    if (campo === 'pergunta' && typeof tela.pergunta === 'object') {
+      t.push(['pergunta.chamada', tela.pergunta.chamada]);
+      for (const o of tela.pergunta.opcoes) t.push([`pergunta.opção ${o.v}`, o.rotulo]);
+      continue;
+    }
+    t.push([campo, texto(tela[campo], r)]);
   }
   for (const [i, l] of (tela.linhas ?? []).entries()) t.push([`linhas[${i}]`, texto(l, r)]);
   for (const o of tela.opcoes ?? []) t.push([`opção ${o.v}`, o.rotulo]);
@@ -293,11 +303,17 @@ caso('trocar o compromisso para "nenhum" tira a data do evento', () => {
   assert.equal(r.dataEvento, undefined);
 });
 
-caso('a primeira tela é a capa (sem pergunta) e a idade vem logo depois', () => {
-  assert.equal(telasQuiz[0].k, 'inicio');
-  assert.ok(telasQuiz[0].botao && telasQuiz[0].img, 'capa sem botão ou foto');
-  assert.equal(telasQuiz[1].chave, 'faixaIdade');
-  assert.deepEqual(telasQuiz[1].opcoes.map((o) => o.v), ['18-24', '25-34', '35-44', '45+']);
+caso('a capa já pergunta o abdômen, a 2ª tela é o físico com fotos e a idade vem depois', () => {
+  const capa = telasQuiz[0];
+  assert.equal(capa.k, 'inicio');
+  assert.equal(capa.pergunta?.chave, 'objetivo', 'capa sem a pergunta do abdômen');
+  assert.ok(capa.pergunta.opcoes.length >= 2 && capa.pergunta.opcoes.every((o) => o.img), 'cartões da capa sem foto');
+  assert.equal(telasQuiz[1].chave, 'fisico');
+  assert.ok(telasQuiz[1].opcoes.every((o) => o.img), 'físico sem foto');
+  assert.equal(telasQuiz[2].chave, 'faixaIdade');
+  assert.deepEqual(telasQuiz[2].opcoes.map((o) => o.v), ['18-24', '25-34', '35-44', '45+']);
+  // "objetivo" não pode ser perguntado de novo numa tela própria.
+  assert.ok(!telasQuiz.some((t) => t.chave === 'objetivo'), 'objetivo perguntado duas vezes');
 });
 
 caso('cada chave de resposta pertence a uma tela só', () => {
