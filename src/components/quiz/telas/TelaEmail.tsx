@@ -14,6 +14,7 @@ import { enviarQuiz } from '../envio';
 import { montarPayload, texto } from '../motor';
 import type { PropsTela, TelaEmail as TelaEmailT } from '../tipos';
 import { BotaoContinuar } from './comum';
+import { varianteSalva } from '@/lib/quiz-variante';
 
 const PRIVACIDADE = rodape.navegacao.find((l) => /privacidade/i.test(l.rotulo))?.href;
 const TERMOS = rodape.navegacao.find((l) => /termos/i.test(l.rotulo))?.href;
@@ -60,8 +61,12 @@ export function TelaEmail({ tela, respostas, responder }: PropsTela<TelaEmailT>)
     const valores = { email: m, aceiteEmail: true, termos: TERMOS_VERSAO };
     rastrear('Lead');
     // Sem `await`: a pessoa segue para o diagnóstico enquanto o cadastro viaja.
+    const payload = montarPayload({ ...respostas, ...valores }, utmDoNavegador(), site);
+    // Qual começo do teste A/B a pessoa viu (lib/quiz-variante.ts).
+    const inicio = varianteSalva();
     enviarQuiz({
-      ...montarPayload({ ...respostas, ...valores }, utmDoNavegador(), site),
+      ...payload,
+      extras: inicio ? { ...payload.extras, inicio } : payload.extras,
       sessao: sessaoDoQuiz(),
       teste: jornadaDeTeste(),
     }).catch(() => {});

@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { telasQuiz } from '@/content/quiz';
+import { telasQuiz, telasQuizInicioAntigo } from '@/content/quiz';
+import { varianteDoInicio, type VarianteInicio } from '@/lib/quiz-variante';
+import type { Tela } from './tipos';
 import { progressoPersuasivo } from './calculos';
 import { useQuiz } from './motor';
 import { TELAS } from './telas';
@@ -14,7 +16,24 @@ import { enviarEventoQuiz, jornadaDeTeste } from '@/lib/quiz-evento';
  * tipo de tela está em `telas/` (registro em `telas/index.tsx`).
  */
 export function Quiz({ oferta }: { oferta: ReactNode }) {
-  const q = useQuiz(telasQuiz);
+  // Teste A/B do começo (05/12/2026): a variante só existe no navegador, então o
+  // quiz espera ela ser lida (é imediato) antes de montar o roteiro.
+  const [variante, setVariante] = useState<VarianteInicio | null>(null);
+  /* eslint-disable-next-line react-hooks/set-state-in-effect */
+  useEffect(() => setVariante(varianteDoInicio()), []);
+  if (!variante) return <main className="quiz" aria-busy="true" />;
+  return (
+    <QuizDaVariante
+      key={variante}
+      variante={variante}
+      telas={variante === 'antigo' ? telasQuizInicioAntigo : telasQuiz}
+      oferta={oferta}
+    />
+  );
+}
+
+function QuizDaVariante({ variante, telas, oferta }: { variante: VarianteInicio; telas: Tela[]; oferta: ReactNode }) {
+  const q = useQuiz(telas, variante);
 
   // Funil: uma tela vista = um evento anônimo, com o tempo gasto na anterior.
   const ultima = useRef<{ i: number; t: number } | null>(null);
@@ -27,7 +46,7 @@ export function Quiz({ oferta }: { oferta: ReactNode }) {
     const agora = Date.now();
     const ant = ultima.current;
     if (ant && ant.i === q.i) return;
-    const t = telasQuiz[q.i];
+    const t = telas[q.i];
     // Tela sem pergunta (`info`, são várias) leva a posição no nome: sem isso
     // as oito telas `info` viravam uma só no funil e somavam as sessões.
     const id = 'chave' in t && t.chave ? String(t.chave) : t.k === 'info' ? `info-${q.i}` : t.k;
@@ -37,10 +56,10 @@ export function Quiz({ oferta }: { oferta: ReactNode }) {
       tela: id,
       indiceAnterior: ant?.i,
       msAnterior: ant ? agora - ant.t : undefined,
-      origem: window.location.hostname.startsWith('quiz.') ? 'quiz-subdominio' : 'www',
+      origem: `${window.location.hostname.startsWith('quiz.') ? 'quiz-subdominio' : 'www'}|inicio-${variante}`,
     });
     ultima.current = { i: q.i, t: agora };
-  }, [q.i, q.pronto]);
+  }, [q.i, q.pronto, telas, variante]);
 
   // Tela nova começa do topo (no celular a anterior pode ter rolado) e o foco
   // vai para o título dela: o botão tocado some, e o leitor de tela se perdia.

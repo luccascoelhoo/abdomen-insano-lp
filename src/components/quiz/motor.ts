@@ -37,7 +37,10 @@ interface Salvo {
  * Estado do quiz: índice da tela + respostas, salvos no navegador para quem
  * sair continuar de onde parou. Telas com `quando` falso são puladas.
  */
-export function useQuiz(telas: Tela[]) {
+export function useQuiz(telas: Tela[], sufixo = '') {
+  // Cada roteiro (ex.: cada variante do teste A/B) guarda o progresso à parte:
+  // o índice salvo só vale para o roteiro que o gravou.
+  const chaveLocal = sufixo ? `${CHAVE_LOCAL}_${sufixo}` : CHAVE_LOCAL;
   const [i, setI] = useState(0);
   const [r, setR] = useState<Respostas>({});
   const [pronto, setPronto] = useState(false);
@@ -57,7 +60,7 @@ export function useQuiz(telas: Tela[]) {
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     try {
-      const s = JSON.parse(localStorage.getItem(CHAVE_LOCAL) ?? 'null') as Salvo | null;
+      const s = JSON.parse(localStorage.getItem(chaveLocal) ?? 'null') as Salvo | null;
       const recomecarDoZero = new URLSearchParams(window.location.search).has('novo');
       const parado = Date.now() - (s?.t ?? 0);
       const primeiraDoResultado = telas.findIndex((t) => t.k === 'diagnostico');
@@ -71,15 +74,15 @@ export function useQuiz(telas: Tela[]) {
       }
     } catch {}
     setPronto(true);
-  }, [telas]);
+  }, [telas, chaveLocal]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
     if (!pronto) return;
     try {
-      localStorage.setItem(CHAVE_LOCAL, JSON.stringify({ i, r, t: Date.now() } satisfies Salvo));
+      localStorage.setItem(chaveLocal, JSON.stringify({ i, r, t: Date.now() } satisfies Salvo));
     } catch {}
-  }, [i, r, pronto]);
+  }, [i, r, pronto, chaveLocal]);
 
   const visivel = useCallback((idx: number, resp: Respostas) => {
     const t = telas[idx];

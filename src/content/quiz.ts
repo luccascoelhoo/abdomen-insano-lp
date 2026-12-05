@@ -51,62 +51,89 @@ const textoObstaculo: Record<string, string> = {
     'Você registra cada série no app e **vê a evolução semana a semana**. Progresso visível é o que mantém a motivação.',
 };
 
-export const telasQuiz: Tela[] = [
-  /* ============================ BLOCO 1 — SEU CORPO ============================ */
+/* ===================== OS DOIS COMEÇOS (TESTE A/B, 05/12/2026) =====================
+   O fim é o mesmo nas duas versões; muda só o começo. A variante é sorteada por
+   visitante (`lib/quiz-variante.ts`) e vai nos eventos (`origem`) e no lead
+   (`extras.inicio`). `telasQuiz` é a versão nova e a referência do painel.
+
+   - novo: a capa já pergunta "Qual abdômen você quer?" em cartões com foto (o
+     toque de começar é a resposta, como no quiz do Cariani), depois o físico com
+     foto e a idade.
+   - antigo: a capa com foto e o botão "Iniciar o desafio", a idade, o aviso dos
+     +5.500, o físico e o abdômen que quer (a ordem de antes do 05/12). */
+
+const FISICO: Tela = {
+  k: 'cards',
+  bloco: 1,
+  chave: 'fisico',
+  titulo: 'Como está o seu físico hoje?',
+  sub: 'Escolha o mais parecido com você',
+  opcoes: [
+    { v: 'fina', rotulo: 'Magro com barriguinha', img: img('atual-0') },
+    { v: 'media', rotulo: 'Barriga saliente', img: img('atual-1') },
+    { v: 'grossa', rotulo: 'Acima do peso', img: img('atual-2') },
+    { v: 'muito-grossa', rotulo: 'Bem acima do peso', img: img('atual-3') },
+  ],
+};
+
+const OPCOES_OBJETIVO = [
+  { v: 'seco', rotulo: 'Seco e definido', img: img('objetivo-0') },
+  { v: 'trincado', rotulo: 'Trincado', img: img('objetivo-1') },
+  { v: 'atletico', rotulo: 'Atlético e trincado', img: img('objetivo-2') },
+];
+
+const OPCOES_IDADE = opcoes([['18-24', '18 a 24'], ['25-34', '25 a 34'], ['35-44', '35 a 44'], ['45+', '45 ou mais']]);
+
+const AVISO_5500: Tela = {
+  k: 'info',
+  bloco: 1,
+  destaque: '+5.500',
+  titulo: 'homens já entraram no Desafio Abdômen Insano',
+  linhas: [
+    'E a maioria começou exatamente onde você está: com o abdômen **escondido debaixo de uma capa de gordura**.',
+    'Agora vamos montar o seu plano em cima do **seu corpo e da sua rotina**.',
+  ],
+  botao: 'Bora',
+};
+
+// Mesma copy do topo da página de vendas (heroV2): corrigir lá corrige aqui.
+const TITULO_CAPA = `**${heroV2.tituloDestaque}** ${heroV2.tituloResto}`;
+const SUB_CAPA = 'Responda em 2 minutos e receba o seu **Plano Capa Zero** de 42 dias.';
+const CREDITO_CAPA = 'Desafio idealizado por **Igor Correa**';
+
+const INICIO_NOVO: Tela[] = [
   {
-    // Capa que já pergunta (05/12/2026, referência: o quiz do Cariani): a
-    // promessa em cima e "Qual abdômen você quer?" em cartões com foto. O toque
-    // de começar já é a resposta. A capa antiga (foto e botão "Iniciar o
-    // desafio") perdia 51% de quem chegava. A copy vem da página de vendas
-    // (heroV2): corrigir lá corrige aqui.
     k: 'inicio',
     bloco: 1,
-    titulo: `**${heroV2.tituloDestaque}** ${heroV2.tituloResto}`,
-    sub: 'Responda em 2 minutos e receba o seu **Plano Capa Zero** de 42 dias.',
-    pergunta: {
-      chave: 'objetivo',
-      chamada: 'Qual abdômen você quer? Toque para começar',
-      opcoes: [
-        { v: 'seco', rotulo: 'Seco e definido', img: img('objetivo-0') },
-        { v: 'trincado', rotulo: 'Trincado', img: img('objetivo-1') },
-        { v: 'atletico', rotulo: 'Atlético e trincado', img: img('objetivo-2') },
-      ],
-    },
-    credito: 'Desafio idealizado por **Igor Correa**',
+    titulo: TITULO_CAPA,
+    sub: SUB_CAPA,
+    pergunta: { chave: 'objetivo', chamada: 'Qual abdômen você quer? Toque para começar', opcoes: OPCOES_OBJETIVO },
+    credito: CREDITO_CAPA,
   },
+  FISICO,
+  { k: 'lista', bloco: 1, chave: 'faixaIdade', titulo: 'Qual a sua idade?', opcoes: OPCOES_IDADE },
+  AVISO_5500,
+];
+
+const INICIO_ANTIGO: Tela[] = [
   {
-    // Segunda tela também com foto, como no Cariani (lá é a idade em cartões).
-    k: 'cards',
+    k: 'inicio',
     bloco: 1,
-    chave: 'fisico',
-    titulo: 'Como está o seu físico hoje?',
-    sub: 'Escolha o mais parecido com você',
-    opcoes: [
-      { v: 'fina', rotulo: 'Magro com barriguinha', img: img('atual-0') },
-      { v: 'media', rotulo: 'Barriga saliente', img: img('atual-1') },
-      { v: 'grossa', rotulo: 'Acima do peso', img: img('atual-2') },
-      { v: 'muito-grossa', rotulo: 'Bem acima do peso', img: img('atual-3') },
-    ],
+    titulo: TITULO_CAPA,
+    sub: SUB_CAPA,
+    img: '/img/hero-quiz-2.webp',
+    botao: 'Iniciar o desafio',
+    nota: 'Leva cerca de 2 minutos',
+    credito: CREDITO_CAPA,
   },
-  {
-    k: 'lista',
-    bloco: 1,
-    chave: 'faixaIdade',
-    titulo: 'Qual a sua idade?',
-    opcoes: opcoes([['18-24', '18 a 24'], ['25-34', '25 a 34'], ['35-44', '35 a 44'], ['45+', '45 ou mais']]),
-  },
-  {
-    k: 'info',
-    bloco: 1,
-    destaque: '+5.500',
-    titulo: 'homens já entraram no Desafio Abdômen Insano',
-    linhas: [
-      'E a maioria começou exatamente onde você está: com o abdômen **escondido debaixo de uma capa de gordura**.',
-      'Agora vamos montar o seu plano em cima do **seu corpo e da sua rotina**.',
-    ],
-    botao: 'Bora',
-  },
-  {
+  { k: 'lista', bloco: 1, chave: 'faixaIdade', titulo: 'Pra começar: qual a sua idade?', opcoes: OPCOES_IDADE },
+  AVISO_5500,
+  FISICO,
+  { k: 'cards', bloco: 1, chave: 'objetivo', titulo: 'Qual abdômen você quer?', opcoes: OPCOES_OBJETIVO },
+];
+
+/** Tudo depois do começo: igual nas duas variantes. */
+const DEPOIS_DO_INICIO: Tela[] = [  {
     k: 'lista',
     bloco: 1,
     chave: 'gorduraLocal',
@@ -527,6 +554,12 @@ export const telasQuiz: Tela[] = [
   { k: 'desconto', bloco: 6 },
   { k: 'oferta', bloco: 6 },
 ];
+
+/** Versão nova (a capa já pergunta). É a referência do painel e dos testes. */
+export const telasQuiz: Tela[] = [...INICIO_NOVO, ...DEPOIS_DO_INICIO];
+
+/** Versão com o começo antigo (capa com botão), para o teste A/B. */
+export const telasQuizInicioAntigo: Tela[] = [...INICIO_ANTIGO, ...DEPOIS_DO_INICIO];
 
 /** Textos da tela "capa" (bloco 1), por nível. */
 export const textosCapa = {

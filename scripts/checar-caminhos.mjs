@@ -16,7 +16,7 @@
 // `SEMENTE=123 CAMINHOS=50000` muda a amostra.
 
 import assert from 'node:assert/strict';
-import { telasQuiz, textosResultado } from '../src/content/quiz.ts';
+import { telasQuiz, telasQuizInicioAntigo, textosResultado } from '../src/content/quiz.ts';
 import { ofertaV2 } from '../src/content/lp-v2.ts';
 import {
   TOTAL_TRAVAS,
@@ -314,6 +314,24 @@ caso('a capa já pergunta o abdômen, a 2ª tela é o físico com fotos e a idad
   assert.deepEqual(telasQuiz[2].opcoes.map((o) => o.v), ['18-24', '25-34', '35-44', '45+']);
   // "objetivo" não pode ser perguntado de novo numa tela própria.
   assert.ok(!telasQuiz.some((t) => t.chave === 'objetivo'), 'objetivo perguntado duas vezes');
+});
+
+caso('teste A/B: o começo antigo tem a capa com botão e o mesmo fim da versão nova', () => {
+  const antigo = telasQuizInicioAntigo;
+  assert.equal(antigo[0].k, 'inicio');
+  assert.ok(antigo[0].botao && antigo[0].img && !antigo[0].pergunta, 'capa antiga sem botão ou foto');
+  assert.equal(antigo[1].chave, 'faixaIdade');
+  // Cada pergunta do começo aparece uma vez só nas duas versões.
+  const chavesDoComeco = (telas) =>
+    telas.flatMap((t) => (t.k === 'inicio' && t.pergunta ? [t.pergunta.chave] : 'chave' in t ? [t.chave] : []));
+  for (const telas of [telasQuiz, antigo]) {
+    const ch = chavesDoComeco(telas);
+    assert.equal(ch.filter((c) => c === 'objetivo').length, 1, 'objetivo perguntado 0 ou 2 vezes');
+    assert.equal(new Set(ch).size, ch.length, 'pergunta repetida');
+  }
+  // O fim é literalmente o mesmo: a partir do bloco 2, as mesmas telas na mesma ordem.
+  const fim = (telas) => telas.slice(telas.findIndex((t) => t.bloco > 1));
+  assert.deepEqual(fim(antigo), fim(telasQuiz));
 });
 
 caso('cada chave de resposta pertence a uma tela só', () => {
