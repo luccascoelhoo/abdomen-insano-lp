@@ -1,4 +1,5 @@
-import { telasQuiz } from '@/content/quiz';
+import { telasQuiz, telasQuizInicioAntigo } from '@/content/quiz';
+import type { Tela } from '@/components/quiz/tipos';
 
 /**
  * Onde o funil do quiz perde gente: a retenção tela a tela.
@@ -25,19 +26,31 @@ export type TelaDoFunil = {
   medianaS: number | null;
 };
 
-/** O id que o quiz grava para a tela `i` (o mesmo de `components/quiz/Quiz.tsx`). */
+/**
+ * O id que o quiz grava para uma tela (o mesmo de `components/quiz/Quiz.tsx`).
+ * Tela de aviso (`info`) não tem chave: leva a posição dela no roteiro NOVO
+ * (`telasQuiz`), e não na lista da variante. Assim o mesmo aviso tem o mesmo id
+ * nas duas variantes do teste A/B, cujo começo tem tamanhos diferentes.
+ */
+export function idDaTelaDe(t: Tela, iNaLista: number): string {
+  if ('chave' in t && t.chave) return String(t.chave);
+  if (t.k !== 'info') return t.k;
+  const i = telasQuiz.indexOf(t);
+  return `info-${i >= 0 ? i : iNaLista}`;
+}
+
+/** O id da tela `i` do roteiro novo. */
 export function idDaTela(i: number): string {
-  const t = telasQuiz[i];
-  return 'chave' in t && t.chave ? String(t.chave) : t.k === 'info' ? `info-${i}` : t.k;
+  return idDaTelaDe(telasQuiz[i], i);
 }
 
 const semMarcacao = (s: string) => s.replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
 
 /** Nome curto e legível da tela, para quem não conhece o código. */
 export function rotuloDaTela(id: string): string {
-  const i = ORDEM.indexOf(id);
-  if (i < 0) return id;
-  const t = telasQuiz[i];
+  let t: Tela | undefined = telasQuiz[ORDEM.indexOf(id)];
+  if (!t) t = telasQuizInicioAntigo[ORDEM_INICIO_ANTIGO.indexOf(id)];
+  if (!t) return id;
   const fixos: Record<string, string> = {
     capa: 'Resultado da capa de gordura',
     carregando: 'Montando o plano',
@@ -49,16 +62,63 @@ export function rotuloDaTela(id: string): string {
     oferta: 'Oferta',
   };
   if (fixos[t.k]) return fixos[t.k];
-  const texto =
-    ('pergunta' in t && typeof t.pergunta === 'string' && t.pergunta) ||
-    ('titulo' in t && typeof t.titulo === 'string' && t.titulo) ||
-    id;
+  // Título que depende das respostas: o texto padrão (sem respostas), para a
+  // tela ter um nome estável e casar com o roteiro anterior na comparação.
+  const titulo = 'titulo' in t ? (typeof t.titulo === 'function' ? t.titulo({}) : t.titulo) : undefined;
+  const texto = ('pergunta' in t && typeof t.pergunta === 'string' && t.pergunta) || (typeof titulo === 'string' && titulo) || id;
   const curto = semMarcacao(texto);
   return t.k === 'info' ? `Aviso: ${curto}` : curto;
 }
 
-/** A ordem atual do quiz, por id de tela. */
+/** A ordem atual do quiz, por id de tela (começo novo do teste A/B). */
 export const ORDEM: string[] = telasQuiz.map((_, i) => idDaTela(i));
+
+/** A ordem do quiz com o começo antigo (capa com botão) do teste A/B. */
+export const ORDEM_INICIO_ANTIGO: string[] = telasQuizInicioAntigo.map((t, i) => idDaTelaDe(t, i));
+
+/**
+ * Nomes das telas do roteiro anterior (até 05/12/2026), que não existem mais
+ * no código: sem isto a curva de "antes" mostraria "info-12" no lugar do texto.
+ */
+const ROTULOS_DO_ROTEIRO_ANTERIOR: Record<string, string> = {
+  'info-2': 'Aviso: homens já entraram no Desafio Abdômen Insano',
+  objetivo: 'Qual abdômen você quer?',
+  tipoBarriga: 'Como é a sua barriga hoje?',
+  'info-12': 'Aviso: Por que a barriga é a última a sair',
+  'info-16': 'Aviso: O que importa é a constância',
+  'info-26': 'Aviso: Sem dieta de sofrimento',
+  'info-28': 'Aviso: Dessa vez vai ser diferente',
+  'info-29': 'Aviso: Quem vai conduzir os seus 42 dias',
+  'info-38': 'Aviso: É normal ter dúvida',
+  projecao: 'Os seus números',
+  plano: 'O plano',
+};
+export const rotuloDoRoteiroAnterior = (id: string): string => ROTULOS_DO_ROTEIRO_ANTERIOR[id] ?? rotuloDaTela(id);
+
+/**
+ * Comparação com o roteiro anterior, tela a tela: quanto do total que abriu o
+ * quiz chegou a cada tela antes e agora, em pontos percentuais. Casa a tela pelo
+ * id e, se o id mudou (aviso que trocou de posição), pelo nome.
+ */
+export function comparacaoComAnterior(
+  agora: TelaDoFunil[],
+  baseAgora: number,
+  antes: TelaDoFunil[],
+  baseAntes: number,
+): Map<string, number | null> {
+  const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+  const porId = new Map(antes.map((t) => [t.id, t.chegaram]));
+  const porNome = new Map(antes.map((t) => [norm(t.rotulo), t.chegaram]));
+  const out = new Map<string, number | null>();
+  for (const t of agora) {
+    const velho = porId.get(t.id) ?? porNome.get(norm(t.rotulo));
+    out.set(
+      t.id,
+      velho === undefined || !baseAntes || !baseAgora ? null : Math.round(((t.chegaram / baseAgora - velho / baseAntes) * 1000)) / 10,
+    );
+  }
+  return out;
+}
 
 /** Telas que só aparecem conforme a resposta: menos gente nelas não é abandono. */
 export const CONDICIONAIS = new Set(ORDEM.filter((_, i) => 'quando' in telasQuiz[i] && telasQuiz[i].quando));

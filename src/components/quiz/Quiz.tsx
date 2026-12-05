@@ -49,7 +49,10 @@ function QuizDaVariante({ variante, telas, oferta }: { variante: VarianteInicio;
     const t = telas[q.i];
     // Tela sem pergunta (`info`, são várias) leva a posição no nome: sem isso
     // as oito telas `info` viravam uma só no funil e somavam as sessões.
-    const id = 'chave' in t && t.chave ? String(t.chave) : t.k === 'info' ? `info-${q.i}` : t.k;
+    // A posição vem do roteiro NOVO (`telasQuiz`), não da variante: o mesmo aviso
+    // tem o mesmo id nas duas variantes do teste A/B (igual a `idDaTelaDe` do painel).
+    const iNoNovo = telasQuiz.indexOf(t);
+    const id = 'chave' in t && t.chave ? String(t.chave) : t.k === 'info' ? `info-${iNoNovo >= 0 ? iNoNovo : q.i}` : t.k;
     enviarEventoQuiz({
       evento: ant && q.i < ant.i ? 'voltar' : 'view',
       indice: q.i,
