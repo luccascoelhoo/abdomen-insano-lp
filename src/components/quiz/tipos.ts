@@ -30,13 +30,19 @@ interface Base {
   quando?: (r: Respostas) => boolean;
 }
 
-/** Capa do quiz: promessa, foto e o botão de iniciar. Não faz pergunta. */
+/**
+ * Capa do quiz: a promessa e, embaixo, OU a foto com o botão de iniciar OU já
+ * a primeira pergunta em cartões com foto (`pergunta`), em que o toque de
+ * começar já é a resposta (como a capa do quiz do Cariani).
+ */
 export interface TelaInicio extends Base {
   k: 'inicio';
   titulo: Texto;
   sub: Texto;
-  img: string;
-  botao: string;
+  img?: string;
+  botao?: string;
+  /** Primeira pergunta na própria capa: grava `chave` e avança ao tocar. */
+  pergunta?: { chave: string; chamada: string; opcoes: Opcao[] };
   /** Nota logo abaixo do botão (ex.: tempo que leva). */
   nota?: Texto;
   /** Linha de autoria no rodapé da capa. */

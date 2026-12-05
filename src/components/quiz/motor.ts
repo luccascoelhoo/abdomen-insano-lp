@@ -12,7 +12,7 @@ export * from './calculos';
  * O progresso salvo guarda o índice da tela: ao mudar a ordem ou a quantidade
  * de telas em `content/quiz.ts`, suba a versão para ninguém voltar na tela errada.
  */
-export const VERSAO_QUIZ = 7;
+export const VERSAO_QUIZ = 8;
 const CHAVE_LOCAL = `ai_quiz_v${VERSAO_QUIZ}`;
 /** Toques mais próximos que isso viram um só (toque duplo pulava telas). */
 const TRAVA_MS = 400;

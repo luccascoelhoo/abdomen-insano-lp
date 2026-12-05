@@ -13,7 +13,8 @@ import { LISTAS_DO_APP } from '@/app/api/quiz/validar';
  * cadastro do app (Flammer, MotorDeCadastro.kt): não traduzir os `v`.
  */
 
-const img = (n: string) => `/img/quiz/${n}.webp`;
+// Versões em fundo cinza claro (05/12/2026): no preto o recorte ficava serrilhado.
+const img = (n: string) => `/img/quiz/${n}-cinza.webp`;
 const opcoes = (pares: [string, string][]) => pares.map(([v, rotulo]) => ({ v, rotulo }));
 
 /**
@@ -53,38 +54,28 @@ const textoObstaculo: Record<string, string> = {
 export const telasQuiz: Tela[] = [
   /* ============================ BLOCO 1 — SEU CORPO ============================ */
   {
-    // Capa (referência: a de uma tela só do quiz do Time Híbrido): promessa,
-    // foto e UM botão. A copy vem da página de vendas (heroV2) e só afirma o
-    // que ela já afirma. As perguntas começam na tela seguinte.
+    // Capa que já pergunta (05/12/2026, referência: o quiz do Cariani): a
+    // promessa em cima e "Qual abdômen você quer?" em cartões com foto. O toque
+    // de começar já é a resposta. A capa antiga (foto e botão "Iniciar o
+    // desafio") perdia 51% de quem chegava. A copy vem da página de vendas
+    // (heroV2): corrigir lá corrige aqui.
     k: 'inicio',
     bloco: 1,
-    // Mesma copy do topo da página de vendas (heroV2): corrigir lá corrige aqui.
     titulo: `**${heroV2.tituloDestaque}** ${heroV2.tituloResto}`,
     sub: 'Responda em 2 minutos e receba o seu **Plano Capa Zero** de 42 dias.',
-    img: '/img/hero-quiz-2.webp',
-    botao: 'Iniciar o desafio',
-    nota: 'Leva cerca de 2 minutos',
+    pergunta: {
+      chave: 'objetivo',
+      chamada: 'Qual abdômen você quer? Toque para começar',
+      opcoes: [
+        { v: 'seco', rotulo: 'Seco e definido', img: img('objetivo-0') },
+        { v: 'trincado', rotulo: 'Trincado', img: img('objetivo-1') },
+        { v: 'atletico', rotulo: 'Atlético e trincado', img: img('objetivo-2') },
+      ],
+    },
     credito: 'Desafio idealizado por **Igor Correa**',
   },
   {
-    k: 'lista',
-    bloco: 1,
-    chave: 'faixaIdade',
-    titulo: 'Pra começar: qual a sua idade?',
-    opcoes: opcoes([['18-24', '18 a 24'], ['25-34', '25 a 34'], ['35-44', '35 a 44'], ['45+', '45 ou mais']]),
-  },
-  {
-    k: 'info',
-    bloco: 1,
-    destaque: '+5.500',
-    titulo: 'homens já entraram no Desafio Abdômen Insano',
-    linhas: [
-      'E a maioria começou exatamente onde você está: com o abdômen **escondido debaixo de uma capa de gordura**.',
-      'Agora vamos montar o seu plano em cima do **seu corpo e da sua rotina**.',
-    ],
-    botao: 'Bora',
-  },
-  {
+    // Segunda tela também com foto, como no Cariani (lá é a idade em cartões).
     k: 'cards',
     bloco: 1,
     chave: 'fisico',
@@ -98,15 +89,22 @@ export const telasQuiz: Tela[] = [
     ],
   },
   {
-    k: 'cards',
+    k: 'lista',
     bloco: 1,
-    chave: 'objetivo',
-    titulo: 'Qual abdômen você quer?',
-    opcoes: [
-      { v: 'seco', rotulo: 'Seco e definido', img: img('objetivo-0') },
-      { v: 'trincado', rotulo: 'Trincado', img: img('objetivo-1') },
-      { v: 'atletico', rotulo: 'Atlético e trincado', img: img('objetivo-2') },
+    chave: 'faixaIdade',
+    titulo: 'Qual a sua idade?',
+    opcoes: opcoes([['18-24', '18 a 24'], ['25-34', '25 a 34'], ['35-44', '35 a 44'], ['45+', '45 ou mais']]),
+  },
+  {
+    k: 'info',
+    bloco: 1,
+    destaque: '+5.500',
+    titulo: 'homens já entraram no Desafio Abdômen Insano',
+    linhas: [
+      'E a maioria começou exatamente onde você está: com o abdômen **escondido debaixo de uma capa de gordura**.',
+      'Agora vamos montar o seu plano em cima do **seu corpo e da sua rotina**.',
     ],
+    botao: 'Bora',
   },
   {
     k: 'lista',
@@ -521,9 +519,11 @@ export const telasQuiz: Tela[] = [
     aviso:
       'Use este e-mail na compra: é com ele que você entra no app. Se você já usa o app, use o e-mail da sua conta.',
   },
+  // Depois do e-mail, 3 telas curtas como no quiz do Cariani (05/12/2026):
+  // diagnóstico numa tela só, desconto em raspadinha e a oferta que termina no
+  // preço. 'projecao' e 'plano' saíram do caminho (os componentes continuam no
+  // repositório): eram as duas telas mais longas entre o e-mail e o preço.
   { k: 'diagnostico', bloco: 6 },
-  { k: 'projecao', bloco: 6 },
-  { k: 'plano', bloco: 6 },
   { k: 'desconto', bloco: 6 },
   { k: 'oferta', bloco: 6 },
 ];

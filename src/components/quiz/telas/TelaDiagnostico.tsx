@@ -34,6 +34,10 @@ export function categoriaImc(v: number): string {
 /** Rótulo da opção escolhida, lido do próprio roteiro (`content/quiz.ts`). */
 export function rotuloDe(chave: string, v: unknown): string {
   for (const t of telasQuiz) {
+    // A capa pode trazer a primeira pergunta dentro dela.
+    if (t.k === 'inicio' && t.pergunta?.chave === chave) {
+      return t.pergunta.opcoes.find((o) => o.v === v)?.rotulo ?? '';
+    }
     if ('chave' in t && t.chave === chave && 'opcoes' in t) {
       return t.opcoes.find((o) => o.v === v)?.rotulo ?? '';
     }
@@ -197,7 +201,7 @@ export function Projecao42({ r }: { r: Respostas }) {
  * explicação, sinais com contagem e o que o plano faz), no lugar de vários
  * blocos misturados. Os números (IMC, capa, projeção…) ficam na tela seguinte.
  */
-export function TelaDiagnostico({ respostas: r, avancar, recomecar }: PropsTela) {
+export function TelaDiagnostico({ respostas: r, avancar }: PropsTela) {
   const valor = usePreco(ID_FRONT);
   const disparado = useRef(false);
 
@@ -237,74 +241,74 @@ export function TelaDiagnostico({ respostas: r, avancar, recomecar }: PropsTela)
     texto: capa.texto.replace(/\*\*/g, ''),
     plano: 'O desafio ataca as 2 frentes juntas: alimentação calculada pra tirar a capa e treino de abdômen com sobrecarga progressiva.',
   };
-  const planos = [...new Set((lista.length ? lista : [principal]).slice(0, 3).map((t) => t.plano))];
+  // Uma tela só, como o diagnóstico do Cariani (05/12/2026): a trava no título,
+  // uma frase, os pontos em alerta e UMA linha de solução. O botão fica preso
+  // embaixo, sem precisar rolar. Os números (IMC, projeção) saíram do caminho.
+  const alertas = (lista.length ? lista : [principal]).slice(0, 3);
 
   return (
-    <div className="v2 qr">
+    <div className="v2 qr qr--uma-tela">
       <section className="v2-sec v2-sec--claro qr-sec">
-        <div className="qr-col">
-          <p className="qr-olho">Diagnóstico concluído</p>
-          <h1 className="v2-h2 qr-titulo">
-            {nome ? `${nome}, encontramos` : 'Encontramos'} a sua principal trava:
+        <div className="qr-col qr-diag">
+          <p className="qr-olho qr-diag__olho">
+            <span aria-hidden="true">✓</span> Diagnóstico concluído
+          </p>
+          <h1 className="v2-h2 qr-titulo qr-diag__titulo">
+            {nome ? `${nome}, encontramos` : 'Encontramos'} a sua trava:{' '}
+            <span className="qr-diag__trava">{principal.titulo}</span>
           </h1>
-          <p className="qr-principal">{principal.titulo}</p>
-          <p className="qr-capa">{principal.texto}</p>
+          <p className="qr-diag__texto">{principal.texto}</p>
 
-          <div className="qr-sinais">
+          <div className="qr-sinais qr-diag__cartao">
             {lista.length > 0 && (
               <>
                 <div className="qr-sinais__topo">
-                  <span>Pontos que atrapalham o seu resultado</span>
+                  <span>Pontos que travam o seu resultado</span>
                   <b>
                     {lista.length} de {TOTAL_TRAVAS}
                   </b>
                 </div>
+                {/* 11 segmentos, um por trava possível: os acesos são os da pessoa. */}
                 <div
-                  className="qr-sinais__barra"
+                  className="qr-diag__segmentos"
                   role="img"
                   aria-label={`${lista.length} de ${TOTAL_TRAVAS} pontos encontrados`}
                 >
-                  <span style={{ width: `${(lista.length / TOTAL_TRAVAS) * 100}%` }} />
-                </div>
-                <ul className="qr-sinais__lista">
-                  {lista.slice(0, 3).map((t) => (
-                    <li key={t.titulo}>
-                      <span className="qr-sinais__alerta" aria-hidden="true">
-                        !
-                      </span>
-                      <span>
-                        <b>{t.titulo}.</b> {t.texto}
-                      </span>
-                    </li>
+                  {Array.from({ length: TOTAL_TRAVAS }, (_, i) => (
+                    <span key={i} className={i < lista.length ? 'is-aceso' : undefined} style={{ animationDelay: `${i * 70}ms` }} />
                   ))}
-                </ul>
+                </div>
               </>
             )}
-            <div className="qr-sinais__solucao">
-              <p className="qr-sinais__solucao-titulo">O que o plano faz sobre isso</p>
-              <ul>
-                {planos.map((pl) => (
-                  <li key={pl}>
-                    <span className="qr-sinais__check" aria-hidden="true">
-                      ✓
-                    </span>
-                    <span>{pl}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <ul className="qr-sinais__lista">
+              {alertas.map((t) => (
+                <li key={t.titulo}>
+                  <span className="qr-sinais__alerta" aria-hidden="true">
+                    !
+                  </span>
+                  <span>
+                    <b>{t.titulo}.</b> {t.texto}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="qr-diag__solucao">
+              <span className="qr-sinais__check" aria-hidden="true">
+                ✓
+              </span>
+              <span>
+                Essa trava se desfaz nos 42 dias com as <b>3 engrenagens do seu plano</b>: alimentação calculada pra
+                tirar a capa, treino de abdômen com sobrecarga e o app mostrando a sua evolução.
+              </span>
+            </p>
           </div>
-
-          <button type="button" className="qr-botao" onClick={avancar}>
-            Ver os meus resultados
-          </button>
-          {recomecar && (
-            <button type="button" className="qr-refazer" onClick={recomecar}>
-              Refazer o quiz
-            </button>
-          )}
         </div>
       </section>
+      <div className="qr-fixo">
+        <button type="button" className="qr-botao" onClick={avancar}>
+          Continuar
+        </button>
+      </div>
     </div>
   );
 }

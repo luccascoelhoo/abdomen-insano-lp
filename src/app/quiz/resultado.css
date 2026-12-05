@@ -773,3 +773,243 @@
   font-weight: 900;
   letter-spacing: 0.08em;
 }
+
+/* ============================================================
+   Pós-e-mail em 3 telas curtas (05/12/2026, referência: Cariani).
+   Diagnóstico e desconto cabem numa tela, com o botão preso embaixo.
+   ============================================================ */
+.qr--uma-tela {
+  min-height: 100dvh;
+  background: var(--v2-claro);
+}
+.qr--uma-tela .qr-sec {
+  min-height: 0;
+  padding-bottom: 12px;
+}
+/* Preso embaixo com sticky (e não fixed): a tela do quiz entra com animação de
+   transform, e um pai com transform prende o fixed dentro dele. */
+.qr-fixo {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: var(--v2-claro);
+}
+.qr-fixo .qr-botao {
+  max-width: 528px;
+  margin: 0 auto;
+}
+
+/* Diagnóstico numa tela */
+.v2 .qr-diag {
+  text-align: center;
+}
+.v2 .qr-diag__olho {
+  display: inline-block;
+  padding: 5px 12px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.68rem;
+}
+.v2 .qr-diag__titulo {
+  margin-top: 10px;
+  margin-bottom: 10px !important;
+  font-size: clamp(1.45rem, 1.1rem + 1.6vw, 2rem);
+  line-height: 1.15;
+}
+.v2 .qr-diag__trava {
+  display: block;
+  color: #ff5a1f;
+}
+.v2 .qr-diag__texto {
+  margin: 0 auto;
+  max-width: 460px;
+  color: #555;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.v2 .qr-diag .qr-sinais {
+  text-align: left;
+}
+.v2 .qr-diag__solucao {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 14px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: #e6e6e6;
+}
+.v2 .qr-diag__solucao b {
+  color: #fff;
+}
+
+/* Desconto: cartão que vira com um toque (05/12/2026, no lugar da raspadinha). */
+.qr-vira {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  perspective: 1100px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.qr-vira__miolo {
+  position: relative;
+  display: block;
+  height: 280px;
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.qr-vira.is-virado .qr-vira__miolo {
+  transform: rotateY(180deg);
+}
+.v2 .qr-vira__frente,
+.v2 .qr-vira__verso {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 22px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.v2 .qr-vira__frente {
+  background: linear-gradient(135deg, #ff6b00, #ff3b30);
+  color: #fff;
+  box-shadow: 0 22px 40px -22px rgba(255, 75, 0, 0.9);
+  animation: qr-chama 1.8s ease-in-out infinite;
+}
+.qr-vira.is-virado .qr-vira__frente {
+  animation: none;
+}
+@keyframes qr-chama {
+  50% {
+    transform: scale(1.025);
+  }
+}
+.v2 .qr-vira__presente {
+  font-size: 64px;
+  line-height: 1;
+}
+.v2 .qr-vira__toque {
+  margin-top: 14px;
+  font-size: 1.15rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.v2 .qr-vira__verso {
+  transform: rotateY(180deg);
+}
+.v2 .qr-vira__verso > span {
+  display: block;
+}
+.v2 .qr-vira__verso .qr-desconto__cupom {
+  display: grid;
+  width: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qr-vira__miolo {
+    transition: none;
+  }
+  .v2 .qr-vira__frente {
+    animation: none;
+  }
+}
+/* Contraste do cartão: textos escuros sobre o verde e o código claro sobre a
+   faixa escura. Antes o código saía #111 sobre #0f2418 (ilegível). */
+.v2 .qr-desconto__cartao .qr-desconto__numero,
+.v2 .qr-desconto__cartao .qr-desconto__de,
+.v2 .qr-desconto__cartao .qr-desconto__produto,
+.v2 .qr-desconto__cartao .qr-desconto__precos,
+.v2 .qr-desconto__cartao .qr-desconto__precos b {
+  color: #06220f !important;
+}
+.v2 .qr-desconto__cartao .qr-desconto__cupom b,
+.v2 .qr-desconto__cartao .qr-desconto__cupom span {
+  color: #fff !important;
+}
+
+/* Diagnóstico claro, com cara de app (05/12/2026): o cartão preto pesava. */
+.v2 .qr-diag__olho {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: #e8f9ef;
+  color: #12924a;
+}
+.v2 .qr-diag__cartao {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 20px;
+  background: #fff;
+  color: #1e1e1e;
+  border: 1px solid #ececec;
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.35);
+}
+.v2 .qr-diag__cartao .qr-sinais__topo {
+  color: #555;
+  font-weight: 600;
+}
+.v2 .qr-diag__cartao .qr-sinais__topo b {
+  color: #ff3b30;
+  font-size: 1.3rem;
+}
+.v2 .qr-diag__segmentos {
+  display: grid;
+  grid-template-columns: repeat(11, 1fr);
+  gap: 4px;
+  margin: 10px 0 14px;
+}
+.v2 .qr-diag__segmentos span {
+  height: 10px;
+  border-radius: 999px;
+  background: #ededed;
+}
+.v2 .qr-diag__segmentos span.is-aceso {
+  background: linear-gradient(90deg, #ff6b00, #ff3b30);
+  animation: qr-acende 0.35s ease-out both;
+}
+@keyframes qr-acende {
+  from {
+    transform: scaleY(0.3);
+    opacity: 0;
+  }
+}
+.v2 .qr-diag__cartao .qr-sinais__lista li {
+  color: #444;
+}
+.v2 .qr-diag__cartao .qr-sinais__lista b {
+  color: #111;
+}
+.v2 .qr-diag__cartao .qr-sinais__alerta {
+  border: 0;
+  background: #ffe9e3;
+  color: #ff3b30;
+}
+.v2 .qr-diag__cartao .qr-diag__solucao {
+  margin-top: 14px;
+  padding: 12px;
+  border: 0;
+  border-radius: 14px;
+  background: #e8f9ef;
+  color: #1d4d2f;
+}
+.v2 .qr-diag__cartao .qr-diag__solucao b {
+  color: #0d3b1f;
+}
+@media (prefers-reduced-motion: reduce) {
+  .v2 .qr-diag__segmentos span.is-aceso {
+    animation: none;
+  }
+}
