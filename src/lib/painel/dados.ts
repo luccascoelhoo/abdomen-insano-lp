@@ -177,6 +177,7 @@ type LinhaLead = {
   plano_enviado_em: string | null;
   consumido_em: string | null;
   criado_em: string;
+  atualizado_em: string | null;
   app: Record<string, unknown> | null;
   extras: Record<string, unknown> | null;
   utm: Record<string, string> | null;
@@ -269,7 +270,7 @@ async function lerLeadsSemCache(): Promise<BaseDeLeads> {
   const linhas = (await lerTudo('leads', (de, ate) =>
     db
       .from('quiz_respostas')
-      .select('email,nome,sessao,aceite_email,aceite_email_confirmado_em,plano_enviado_em,consumido_em,criado_em,app,extras,utm')
+      .select('email,nome,sessao,aceite_email,aceite_email_confirmado_em,plano_enviado_em,consumido_em,criado_em,atualizado_em,app,extras,utm')
       .eq('teste', false)
       .order('criado_em', { ascending: false })
       .order('email')
@@ -297,11 +298,14 @@ async function lerLeadsSemCache(): Promise<BaseDeLeads> {
     });
     const semelhanca = notaPorSemelhanca(respostas, perfil);
     const nota = perfil.confianca === 'ok' && semelhanca !== null ? semelhanca : regras.nota;
+    // A data que vale é a da ÚLTIMA resposta: quem refaz o quiz com o mesmo e-mail
+    // atualiza a linha, e o cadastro de novembro escondia a resposta de hoje.
+    const respondidoEm = l.atualizado_em && l.atualizado_em > l.criado_em ? l.atualizado_em : l.criado_em;
     return {
-      versao: versaoDoLead(l.extras, l.criado_em),
+      versao: versaoDoLead(l.extras, respondidoEm),
       email: l.email,
       nome: l.nome ?? '',
-      criadoEm: l.criado_em,
+      criadoEm: respondidoEm,
       aceiteEmail: l.aceite_email,
       confirmouEmail: !!l.aceite_email_confirmado_em,
       recebeuPlano: !!l.plano_enviado_em,
@@ -419,11 +423,20 @@ async function lerTelasDoIntervaloSemCache(
   const { eventos } = await lerEventos();
   const inicio = de.getTime();
   const fim = ate ? ate.getTime() : Infinity;
-  const validos = eventos.filter((e) => {
+  let validos = eventos.filter((e) => {
     if (e.evento !== 'view') return false;
     const t = new Date(e.criado_em).getTime();
     return t >= inicio && t < fim && (!marca || (e.origem ?? '').includes(`|${marca}`));
   });
+
+  // Só conta quem começou pela capa: quem reabre o quiz numa aba nova cai direto
+  // na tela onde parou, e contava como se tivesse passado por todas as anteriores
+  // (o quiz novo chegou a mostrar 86% no fim com 7 pessoas). Sem a ordem do
+  // roteiro (versão até 05/12) não dá para saber a capa, e fica como era.
+  if (ordem.length) {
+    const comecaram = new Set(validos.filter((e) => e.tela === ordem[0]).map((e) => e.sessao));
+    validos = validos.filter((e) => comecaram.has(e.sessao));
+  }
 
   const porTela = new Map<string, { sessoes: Set<string>; menor: number; tempos: number[] }>();
   const telaNaPosicao = new Map<string, string>();
