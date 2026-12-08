@@ -74,7 +74,8 @@ language sql stable security definer set search_path = public as $$
     (select count(*) from validas),
     (select count(distinct sessao) from ev where evento = 'view' and tela = 'email'),
     (select count(*) from leads),
-    (select count(distinct sessao) from ev where evento = 'view' and tela = 'oferta'),
+    -- A oferta do quiz novo (dez/2026) é a mini VSL 2 ('video-oferta').
+    (select count(distinct sessao) from ev where evento = 'view' and tela in ('oferta', 'video-oferta')),
     (select count(distinct sessao) from ev where evento = 'checkout'),
     (select count(distinct lower(c.email)) from compras c
       where c.status = 'aprovada' and c.criado_em >= p_desde

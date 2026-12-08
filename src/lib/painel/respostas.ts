@@ -1,4 +1,6 @@
 import { telasQuiz } from '@/content/quiz';
+import { telasQuiz2027 } from '@/content/quiz-2027';
+import type { Tela } from '@/components/quiz/tipos';
 
 /**
  * As respostas do quiz como a pessoa deu, a partir da linha gravada.
@@ -47,32 +49,53 @@ export type Pergunta = {
 
 const semMarcacao = (s: string) => s.replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
 
-/** As perguntas de opção do quiz, na ordem em que aparecem. */
-export const PERGUNTAS: Pergunta[] = telasQuiz.flatMap((t) => {
-  // A capa pode trazer a primeira pergunta ("Qual abdômen você quer?") dentro dela.
-  if (t.k === 'inicio' && t.pergunta) {
-    const p = t.pergunta;
+/** As perguntas de opção de um roteiro, na ordem em que aparecem. */
+function perguntasDe(telas: Tela[]): Pergunta[] {
+  return telas.flatMap((t) => {
+    // A capa pode trazer a primeira pergunta ("Qual abdômen você quer?") dentro dela.
+    if (t.k === 'inicio' && t.pergunta) {
+      const p = t.pergunta;
+      return [
+        {
+          chave: p.chave,
+          titulo: semMarcacao(p.chamada.replace(/\?.*$/, '?')),
+          multipla: false,
+          opcoes: Object.fromEntries(p.opcoes.map((o) => [o.v, semMarcacao(o.rotulo)])),
+        },
+      ];
+    }
+    if (!('chave' in t) || !t.chave || !('opcoes' in t) || !Array.isArray(t.opcoes)) return [];
+    const chave = String(t.chave);
+    const tituloBruto = 'titulo' in t ? t.titulo : chave;
+    const titulo = typeof tituloBruto === 'function' ? tituloBruto({}) : String(tituloBruto);
     return [
       {
-        chave: p.chave,
-        titulo: semMarcacao(p.chamada.replace(/\?.*$/, '?')),
-        multipla: false,
-        opcoes: Object.fromEntries(p.opcoes.map((o) => [o.v, semMarcacao(o.rotulo)])),
+        chave,
+        titulo: semMarcacao(titulo),
+        multipla: t.k === 'multi',
+        opcoes: Object.fromEntries(t.opcoes.map((o) => [o.v, semMarcacao(o.rotulo)])),
       },
     ];
+  });
+}
+
+/**
+ * As perguntas do quiz novo (dez/2026) primeiro e, depois, as do roteiro
+ * anterior que não existem no novo (leads antigos continuam legíveis). Quando a
+ * mesma chave existe nos dois, os rótulos das opções se juntam (o novo vence).
+ * No fim, o texto livre do "Falta alguma coisa" (sem opções: não entra na nota).
+ */
+export const PERGUNTAS: Pergunta[] = (() => {
+  const novas = perguntasDe(telasQuiz2027);
+  const porChave = new Map(novas.map((p) => [p.chave, p]));
+  const antigas: Pergunta[] = [];
+  for (const p of perguntasDe(telasQuiz)) {
+    const nova = porChave.get(p.chave);
+    if (nova) nova.opcoes = { ...p.opcoes, ...nova.opcoes };
+    else antigas.push(p);
   }
-  if (!('chave' in t) || !t.chave || !('opcoes' in t) || !Array.isArray(t.opcoes)) return [];
-  const chave = String(t.chave);
-  const titulo = 'pergunta' in t && typeof t.pergunta === 'string' ? t.pergunta : 'titulo' in t ? String(t.titulo) : chave;
-  return [
-    {
-      chave,
-      titulo: semMarcacao(titulo),
-      multipla: t.k === 'multi',
-      opcoes: Object.fromEntries(t.opcoes.map((o) => [o.v, semMarcacao(o.rotulo)])),
-    },
-  ];
-});
+  return [...novas, ...antigas, { chave: 'faltaTexto', titulo: 'O que faltou (texto livre)', multipla: false, opcoes: {} }];
+})();
 
 const POR_CHAVE = new Map(PERGUNTAS.map((p) => [p.chave, p]));
 

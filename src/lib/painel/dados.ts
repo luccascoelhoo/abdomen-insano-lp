@@ -169,7 +169,7 @@ async function jornadas(sessoes: string[]): Promise<Map<string, Jornada>> {
   return new Map(
     [...acc].map(([sessao, a]) => [
       sessao,
-      { telasVistas: a.vistas.size, ultimaTela: a.ultimaTela, viuOferta: a.vistas.has('oferta'), clicouComprar: a.clicou },
+      { telasVistas: a.vistas.size, ultimaTela: a.ultimaTela, viuOferta: a.vistas.has('oferta') || a.vistas.has('video-oferta'), clicouComprar: a.clicou },
     ]),
   );
 }
@@ -304,11 +304,23 @@ export async function lerMedicao(agora = new Date()): Promise<SaudeDaMedicao> {
  */
 export const ROTEIRO_DESDE = new Date('2026-12-05T17:26:25Z');
 
+/**
+ * Quando o quiz novo (SPIN, PR #90) entrou no ar: 08/12/2026, 12h16 de Brasília.
+ * Daí em diante as versões A e B (capa com pergunta / com botão) saem do ar.
+ */
+export const QUIZ_2027_DESDE = new Date('2026-12-08T15:16:38Z');
+
 /** Começo do roteiro anterior (o tráfego do quiz entrou em 03/12/2026), base da comparação. */
 export const ROTEIRO_ANTERIOR_DESDE = new Date('2026-12-03T03:00:00Z');
 
 export type Roteiro = 'atual' | 'anterior';
 export type Comeco = 'novo' | 'antigo';
+
+/**
+ * Marca que cada versão grava no `origem` dos eventos: `inicio-novo` e
+ * `inicio-antigo` (teste A/B da capa, 05 a 08/12) e `roteiro-2027` (quiz novo).
+ */
+export type MarcaDaVersao = 'inicio-novo' | 'inicio-antigo' | 'roteiro-2027';
 
 export const roteiroDe = (v: string | undefined): Roteiro => (v === 'anterior' ? 'anterior' : 'atual');
 export const comecoDe = (v: string | undefined): Comeco => (v === 'antigo' ? 'antigo' : 'novo');
@@ -317,8 +329,8 @@ type EventoBruto = { sessao: string; tela: string; indice: number; indice_anteri
 
 /**
  * A curva tela a tela de um intervalo, calculada aqui a partir dos eventos, com
- * fim do intervalo e filtro pela variante do começo do teste A/B (que vai no
- * `origem` como `|inicio-novo`).
+ * fim do intervalo e filtro pela versão (a marca que vai no `origem`, como
+ * `|inicio-novo` ou `|roteiro-2027`).
  *
  * É um FUNIL: cada tela do caminho comum conta quem chegou até ela OU passou
  * dela (a tela mais adiante que a pessoa viu). Assim uma etapa nunca tem mais
@@ -329,7 +341,7 @@ type EventoBruto = { sessao: string; tela: string; indice: number; indice_anteri
 async function lerTelasDoIntervaloSemCache(
   de: Date,
   ate: Date | null,
-  comeco: Comeco | null,
+  marca: MarcaDaVersao | null,
   ordem: string[] = [],
   condicionais: Set<string> = new Set(),
 ): Promise<LinhaTela[]> {
@@ -351,7 +363,7 @@ async function lerTelasDoIntervaloSemCache(
   ]);
   const deTeste = new Set(testes.map((t) => t.sessao));
   const validos = eventos.filter(
-    (e) => !deTeste.has(e.sessao) && (!comeco || (e.origem ?? '').includes(`|inicio-${comeco}`)),
+    (e) => !deTeste.has(e.sessao) && (!marca || (e.origem ?? '').includes(`|${marca}`)),
   );
 
   const porTela = new Map<string, { sessoes: Set<string>; menor: number; tempos: number[] }>();
@@ -411,13 +423,13 @@ export function lerLeads(): Promise<BaseDeLeads> {
 export function lerTelasDoIntervalo(
   de: Date,
   ate: Date | null,
-  comeco: Comeco | null,
+  marca: MarcaDaVersao | null,
   ordem: string[] = [],
   condicionais: Set<string> = new Set(),
 ): Promise<LinhaTela[]> {
   // Intervalo que já acabou há mais de uma hora não muda mais: fica horas.
   const fechado = ate !== null && ate.getTime() < Date.now() - 3_600_000;
   // O começo do intervalo aberto anda com o relógio: arredonda ao minuto para a chave repetir.
-  const chave = ['telas', Math.floor(de.getTime() / UM_MINUTO), ate?.getTime() ?? 'agora', comeco ?? '-', ordem.join(','), [...condicionais].sort().join(',')].join('|');
-  return lembrar(chave, fechado ? SEIS_HORAS : UM_MINUTO, () => lerTelasDoIntervaloSemCache(de, ate, comeco, ordem, condicionais));
+  const chave = ['telas', Math.floor(de.getTime() / UM_MINUTO), ate?.getTime() ?? 'agora', marca ?? '-', ordem.join(','), [...condicionais].sort().join(',')].join('|');
+  return lembrar(chave, fechado ? SEIS_HORAS : UM_MINUTO, () => lerTelasDoIntervaloSemCache(de, ate, marca, ordem, condicionais));
 }

@@ -1,4 +1,5 @@
 import { telasQuiz, telasQuizInicioAntigo } from '@/content/quiz';
+import { telasQuiz2027 } from '@/content/quiz-2027';
 import type { Tela } from '@/components/quiz/tipos';
 
 /**
@@ -75,6 +76,45 @@ export const ORDEM: string[] = telasQuiz.map((_, i) => idDaTela(i));
 
 /** A ordem do quiz com o começo antigo (capa com botão) do teste A/B. */
 export const ORDEM_INICIO_ANTIGO: string[] = telasQuizInicioAntigo.map((t, i) => idDaTelaDe(t, i));
+
+/* ------------------------------------------- quiz novo (SPIN, 08/12/2026) */
+
+/**
+ * O id que o quiz novo grava para cada tela (o mesmo de `components/quiz/Quiz.tsx`):
+ * a chave da pergunta; nos vídeos, o id deles; nos avisos, `info-` + a posição no
+ * roteiro; no resto, o tipo da tela.
+ */
+export function idDaTela2027(t: Tela, i: number): string {
+  if ('chave' in t && t.chave) return String(t.chave);
+  if (t.k === 'video') return t.id;
+  if (t.k === 'info') return `info-${i}`;
+  return t.k;
+}
+
+/** A ordem do quiz novo, por id de tela. */
+export const ORDEM_2027: string[] = telasQuiz2027.map((t, i) => idDaTela2027(t, i));
+
+/** Telas do quiz novo que só aparecem conforme a resposta. */
+export const CONDICIONAIS_2027 = new Set(ORDEM_2027.filter((_, i) => !!telasQuiz2027[i].quando));
+
+const ROTULOS_FIXOS_2027: Record<string, string> = {
+  inicio: 'Capa',
+  carregando: 'Calculando o diagnóstico',
+  email: 'Pede o e-mail',
+  caso: 'Diagnóstico',
+  'video-mecanismo': 'Mini VSL 1: por que o abdômen não aparece',
+  'video-oferta': 'Mini VSL 2: a oferta (botão do checkout)',
+};
+
+/** Nome legível de uma tela do quiz novo. */
+export function rotuloDaTela2027(id: string): string {
+  if (ROTULOS_FIXOS_2027[id]) return ROTULOS_FIXOS_2027[id];
+  const t = telasQuiz2027[ORDEM_2027.indexOf(id)];
+  if (!t) return id;
+  const titulo = 'titulo' in t ? (typeof t.titulo === 'function' ? t.titulo({}) : t.titulo) : undefined;
+  const curto = semMarcacao(typeof titulo === 'string' && titulo ? titulo : id);
+  return t.k === 'info' ? `Aviso: ${curto}` : curto;
+}
 
 /**
  * Nomes das telas do roteiro anterior (até 05/12/2026), que não existem mais
