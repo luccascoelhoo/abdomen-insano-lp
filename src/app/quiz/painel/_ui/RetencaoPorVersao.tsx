@@ -43,10 +43,32 @@ export function RetencaoPorVersao({
 
   const { curva, base, telas } = curvas[ver];
   const comparada = com ? curvas[com] : null;
-  const diferenca = useMemo(
-    () => (comparada ? comparacaoComAnterior(curva, base, comparada.curva, comparada.base) : new Map<string, number | null>()),
-    [curva, base, comparada],
-  );
+  // Versões com as mesmas telas (A x B) comparam tela a tela. Roteiros diferentes
+  // (quiz novo x anteriores) não têm telas em comum: casar pelo nome deixava a
+  // linha cinza cheia de buracos. Aí a comparação é pela POSIÇÃO no caminho
+  // (a mesma fração do quiz: o começo com o começo, o fim com o fim).
+  const porPosicao = useMemo(() => {
+    if (!comparada) return false;
+    const norm = (x: string) => x.toLowerCase().replace(/\s+/g, ' ').trim();
+    const ids = new Set(comparada.curva.map((t) => t.id));
+    const nomes = new Set(comparada.curva.map((t) => norm(t.rotulo)));
+    const comuns = curva.filter((t) => ids.has(t.id) || nomes.has(norm(t.rotulo))).length;
+    return comuns < curva.length / 2;
+  }, [curva, comparada]);
+  const diferenca = useMemo(() => {
+    if (!comparada) return new Map<string, number | null>();
+    if (!porPosicao) return comparacaoComAnterior(curva, base, comparada.curva, comparada.base);
+    const n = curva.length;
+    const m = comparada.curva.length;
+    const out = new Map<string, number | null>();
+    curva.forEach((t, i) => {
+      if (!m || !comparada.base || !base) return out.set(t.id, null);
+      const j = n > 1 ? Math.round((i * (m - 1)) / (n - 1)) : 0;
+      const outra = (100 * comparada.curva[j].chegaram) / comparada.base;
+      out.set(t.id, Math.round(((100 * t.chegaram) / base - outra) * 10) / 10);
+    });
+    return out;
+  }, [curva, base, comparada, porPosicao]);
   const pctComparada = (t: TelaDoFunil): number | null => {
     const d = diferenca.get(t.id);
     return d === undefined || d === null || !base ? null : (100 * t.chegaram) / base - d;
@@ -94,6 +116,13 @@ export function RetencaoPorVersao({
           </>
         ) : null}
         . {nota}
+        {comparada && porPosicao ? (
+          <>
+            {' '}
+            <b style={{ color: TEXTO.t2 }}>As duas versões têm telas diferentes</b>: a comparação é pela posição no quiz (o começo com o começo, o
+            meio com o meio, o fim com o fim), não tela por tela.
+          </>
+        ) : null}
       </p>
       {curva.length >= 2 ? (
         <>
