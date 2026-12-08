@@ -71,7 +71,7 @@ export function TelaNumero({ tela, respostas, responder }: PropsTela<TelaNumeroT
       )}
       <div aria-live="polite">
         {aviso && <Aviso texto={aviso} bloqueante />}
-        {alerta && <Aviso texto={alerta} />}
+        {alerta && <Aviso texto={alerta.texto} bloqueante={alerta.forte} />}
       </div>
       <BotaoContinuar disabled={!!aviso} onClick={continuar} />
     </div>

@@ -93,8 +93,8 @@ export interface TelaNumero extends Base {
   inicial: number;
   /** Validação extra; devolve a mensagem de erro ou null. */
   validar?: (valor: number, r: Respostas) => string | null;
-  /** Aviso que NÃO trava (a pessoa pode seguir); devolve a mensagem ou null. */
-  avisar?: (valor: number, r: Respostas) => string | null;
+  /** Aviso que NÃO trava (a pessoa pode seguir). `forte` desenha em vermelho. */
+  avisar?: (valor: number, r: Respostas) => { texto: string; forte?: boolean } | null;
 }
 
 /** Data de nascimento (dia/mês/ano). Grava `nascimento` = 'AAAA-MM-DD'. */

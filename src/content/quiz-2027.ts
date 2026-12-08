@@ -19,8 +19,9 @@ export const ROTEIRO_2027 = '2027';
 
 /** Variação máxima de peso em 42 dias no ritmo seguro do app (0,5 kg × 6 semanas). */
 const VARIACAO_MAXIMA_42_DIAS = 3;
-/** Acima disto em 42 dias a meta trava: é arriscado para a saúde. */
+/** Acima disto em 42 dias o aviso fica forte: rápido demais para a saúde. */
 const VARIACAO_PERIGOSA_42_DIAS = 6;
+const kg = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ','));
 
 const img = (n: string) => `/img/quiz/${n}-cinza.webp`;
 /** Ícone 3D (Fluent Emoji da Microsoft, licença MIT: `public/img/quiz/icones/`). */
@@ -398,25 +399,32 @@ export const telasQuiz2027: Tela[] = [
     min: 35,
     max: 200,
     inicial: 78,
-    // Até 3 kg (o ritmo seguro do app, 0,5 kg por semana) passa sem nada. De 3 a 6 kg,
-    // um aviso leve e a pessoa segue com a meta. Acima de 6 kg, trava: é arriscado.
+    // Nunca tira a vontade da pessoa: a meta é dela. Até 3 kg (o ritmo seguro do app,
+    // 0,5 kg por semana) passa sem nada; de 3 a 6 kg, um aviso leve; acima de 6 kg, um
+    // aviso forte de que em 42 dias seria perigoso, mas que com mais tempo é possível.
+    // Só trava o que fica abaixo do peso saudável (IMC < 18,5).
     validar: (v, r) => {
       const a = typeof r.altura === 'number' ? r.altura / 100 : null;
       if (a && v / (a * a) < 18.5) return 'Esse peso fica abaixo do saudável pra sua altura. Escolha um valor maior.';
-      const p = typeof r.peso === 'number' ? r.peso : null;
-      if (p && Math.abs(v - p) > VARIACAO_PERIGOSA_42_DIAS) {
-        return v < p
-          ? `Perder mais de ${VARIACAO_PERIGOSA_42_DIAS} kg em 42 dias é perigoso para a sua saúde. Escolha uma meta de ${Math.ceil(p - VARIACAO_PERIGOSA_42_DIAS)} kg ou mais.`
-          : `Ganhar mais de ${VARIACAO_PERIGOSA_42_DIAS} kg em 42 dias é perigoso para a sua saúde. Escolha uma meta de até ${Math.floor(p + VARIACAO_PERIGOSA_42_DIAS)} kg.`;
-      }
       return null;
     },
     avisar: (v, r) => {
       const p = typeof r.peso === 'number' ? r.peso : null;
-      if (!p || Math.abs(v - p) <= VARIACAO_MAXIMA_42_DIAS) return null;
-      return v < p
-        ? `O ritmo seguro é perder até 0,5 kg por semana: em 42 dias, uns ${VARIACAO_MAXIMA_42_DIAS} kg. Pode manter essa meta: o plano segue no ritmo seguro, e o restante vem depois dos 42 dias.`
-        : `O ritmo seguro é ganhar até uns ${VARIACAO_MAXIMA_42_DIAS} kg em 42 dias. Pode manter essa meta: o plano segue no ritmo seguro, e o restante vem depois dos 42 dias.`;
+      if (!p) return null;
+      const d = Math.abs(v - p);
+      const verbo = v < p ? 'Perder' : 'Ganhar';
+      if (d > VARIACAO_PERIGOSA_42_DIAS) {
+        return {
+          forte: true,
+          texto: `${verbo} ${kg(d)} kg em só 42 dias seria rápido demais e perigoso para a sua saúde. Mas é possível chegar lá com mais tempo: o plano começa no ritmo seguro (até 0,5 kg por semana) e você segue depois dos 42 dias.`,
+        };
+      }
+      if (d > VARIACAO_MAXIMA_42_DIAS) {
+        return {
+          texto: `O ritmo seguro é ${verbo.toLowerCase()} até 0,5 kg por semana: em 42 dias, uns ${VARIACAO_MAXIMA_42_DIAS} kg. Pode manter essa meta: o plano segue no ritmo seguro, e o restante vem depois dos 42 dias.`,
+        };
+      }
+      return null;
     },
   },
   { k: 'nome', bloco: 5, chave: 'nome', titulo: 'Como podemos te chamar?' },
