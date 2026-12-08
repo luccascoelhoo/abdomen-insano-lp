@@ -156,7 +156,7 @@ export function CurvaRetencao({
         );
       })}
       <text x={M.l} y={H - 6} fontSize="11" fill={TEXTO.t3}>início</text>
-      <text x={W - M.r} y={H - 6} textAnchor="end" fontSize="11" fill={TEXTO.t3}>oferta</text>
+      <text x={W - M.r} y={H - 6} textAnchor="end" fontSize="11" fill={TEXTO.t3}>fim do quiz</text>
     </svg>
   );
 }
