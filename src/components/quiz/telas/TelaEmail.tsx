@@ -118,7 +118,8 @@ export function TelaEmail({ tela, respostas, responder }: PropsTela<TelaEmailT>)
         <input id={`${id}-site`} type="text" name="site" tabIndex={-1} autoComplete="off" defaultValue="" />
       </div>
 
-      <BotaoContinuar type="submit" disabled={enviando}>
+      {/* Só acende com um e-mail válido digitado (antes ficava laranja com o campo vazio). */}
+      <BotaoContinuar type="submit" disabled={enviando || !emailValido(email.trim().toLowerCase())}>
         {tela.botao ?? 'Ver o meu plano'}
       </BotaoContinuar>
 
