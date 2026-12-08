@@ -402,6 +402,12 @@ export function cadastroDoApp(r: Respostas, utm: Record<string, string>): Payloa
     ['obstaculo', 'biggest_obstacle'],
   ];
   for (const [quiz, campo] of diretos) if (s(quiz)) app[campo] = s(quiz)!;
+  // Quiz novo (dez/2026): tempo por dia e local com opções próprias, convertidas
+  // para os valores do app. "Consigo nos dois" vira academia completa.
+  const TEMPO_DO_APP: Record<string, string> = { '20': '30_45', '30': '30_45', '45': '30_45', '60': '60' };
+  const LOCAL_DO_APP: Record<string, string> = { academia: 'full_gym', casa: 'home', ambos: 'full_gym' };
+  if (s('tempoDia') && TEMPO_DO_APP[s('tempoDia')!]) app.session_time = TEMPO_DO_APP[s('tempoDia')!];
+  if (s('onde') && LOCAL_DO_APP[s('onde')!]) app.workout_place = LOCAL_DO_APP[s('onde')!];
   const aspiracao = aspiracaoDoApp(r);
   if (aspiracao) app.aspiration = aspiracao;
   // Lesões e restrições: o quiz grava os valores exatos do app (`LISTAS_DO_APP`).

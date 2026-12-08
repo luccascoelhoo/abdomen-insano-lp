@@ -1416,3 +1416,1285 @@ button.quiz__voltar:active {
 body:has(.quiz) .grain {
   display: none;
 }
+
+/* ============================================================
+   Quiz novo (dez/2026): ilustração na lista, colunas da tela de
+   autoridade, confirmação, mini VSL e o diagnóstico ("o seu caso").
+   ============================================================ */
+
+/* Ilustração entre o título e as opções (ex.: setas nos locais da gordura). */
+.q-lista__img {
+  position: relative;
+  margin: 18px 0 4px;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--q-raio-cartao);
+  overflow: hidden;
+  background: var(--q-cartao);
+}
+.q-lista__img img {
+  object-fit: contain;
+}
+
+/* Autoridade: "De um lado" / "Do outro" embaixo do antes e depois. */
+.q-info__colunas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+.q-info__coluna {
+  padding: 14px 14px 10px;
+  border: 1px solid var(--q-linha);
+  border-radius: var(--q-raio);
+  background: var(--q-cartao);
+}
+.q-info__coluna--depois {
+  border-color: var(--q-marca-borda);
+  background: var(--q-laranja-fundo);
+}
+.q-info__coluna-titulo {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--q-mudo);
+}
+.q-info__coluna--depois .q-info__coluna-titulo {
+  color: var(--q-laranja-texto);
+}
+.q-info__coluna ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.q-info__coluna li {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--q-texto);
+}
+.q-info__coluna li::before {
+  content: '✕ ';
+  color: var(--q-mudo);
+}
+.q-info__coluna--depois li::before {
+  content: '✓ ';
+  color: var(--q-laranja-texto);
+}
+
+/* Confirmação: as respostas de volta, em tópicos. */
+.q-confirma__itens {
+  margin: -8px 0 0;
+  padding: 16px 18px;
+  list-style: none;
+  border: 1px solid var(--q-marca-borda);
+  border-radius: var(--q-raio-cartao);
+  background: var(--q-cartao);
+}
+.q-confirma__itens li {
+  position: relative;
+  padding-left: 22px;
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--q-texto);
+}
+.q-confirma__itens li:last-child {
+  margin-bottom: 0;
+}
+.q-confirma__itens li::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 0.5em;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--q-marca);
+}
+.q-confirma__pergunta {
+  margin: 22px 0 0;
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--q-texto);
+}
+.q-confirma__campo {
+  margin-top: 16px;
+}
+.q-confirma__texto {
+  min-height: 84px;
+  scroll-margin-bottom: 140px;
+  resize: vertical;
+  font: inherit;
+}
+
+/* Mini VSL: o player em 9:16, no tamanho da coluna. */
+.q-video__player {
+  margin-top: 8px;
+}
+.q-video__player .funil__vsl {
+  margin-top: 0;
+  /* Cabe inteiro acima do botão fixo: topo (~90 px) + rodapé (~170 px). */
+  max-height: calc(100dvh - 280px);
+  aspect-ratio: 9 / 16;
+  margin-inline: auto;
+}
+.q-video__aviso {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--q-mudo);
+}
+/* O botão espera o vídeo: some até o player revelar (`.esconder` do VslPlayer). */
+.q-rodape.esconder {
+  display: none;
+}
+.q-video__cta {
+  display: block;
+  text-decoration: none;
+}
+
+/* Diagnóstico do quiz novo ("o seu caso"). */
+.q-caso {
+  padding-top: 24px;
+}
+.q-caso__selo {
+  display: inline-block;
+  margin: 0 0 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--q-laranja-fundo);
+  color: var(--q-laranja-texto);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.q-caso__perfil {
+  margin: 8px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--q-mudo);
+}
+.q-caso__bloco {
+  margin-top: 16px;
+  padding: 16px 18px 4px;
+  border: 1px solid var(--q-linha);
+  border-radius: var(--q-raio-cartao);
+  background: var(--q-cartao);
+}
+.q-caso__bloco--causa {
+  border-color: var(--q-marca-borda);
+}
+.q-caso__rotulo {
+  margin: 0 0 8px !important;
+  font-size: 12px !important;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--q-laranja-texto) !important;
+}
+.q-caso__bloco p {
+  margin: 0 0 12px;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--q-suave);
+}
+.q-caso__lista {
+  margin: 0 0 12px;
+  padding-left: 18px;
+}
+.q-caso__lista li {
+  margin: 0 0 8px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--q-suave);
+}
+.q-caso__ponte {
+  margin: 22px 0 0;
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.3;
+  color: var(--q-texto);
+}
+
+/* ============================================================
+   Camada de design do quiz novo (08/12/2026), inspirada no quiz da
+   Trilha.IA (design_trilha/relatorio.md), no NOSSO laranja:
+   fundo branco, cartões com sombra sólida "3D" que afundam ao toque,
+   opção marcada cheia de laranja com selo e pulinho, títulos mais
+   pesados e apertados, entrada em cascata, barra por etapas e a linha
+   de prova social embaixo do botão.
+   ============================================================ */
+
+body:has(.quiz) {
+  background: #fff;
+}
+.quiz {
+  --q-fundo: #fff;
+  --q-linha: #e6e3df;
+  --q-sombra-cartao: #e6e3df;
+  /* Opção marcada: o degradê da marca com a base escura do botão. */
+  --q-marcado: linear-gradient(135deg, #ff6b00, #f0430f);
+  --q-marcado-sombra: #b8380a;
+  --q-raio-cartao: 16px;
+}
+.q-rodape {
+  background: linear-gradient(rgba(255, 255, 255, 0), #fff 20px);
+}
+
+/* ---------- títulos ---------- */
+.q-titulo {
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: #141110;
+}
+.q-sub {
+  font-size: 16px;
+}
+
+/* ---------- cartões de opção ---------- */
+.q-lista {
+  gap: 12px;
+}
+.q-opcao {
+  padding: 15px 16px;
+  border-width: 1.5px;
+  box-shadow: 0 3px 0 var(--q-sombra-cartao);
+  font-size: 16px;
+  transition:
+    transform 0.08s ease-out,
+    box-shadow 0.08s ease-out,
+    background-color 0.2s var(--q-saida),
+    border-color 0.2s var(--q-saida),
+    color 0.2s var(--q-saida);
+}
+.q-opcao:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 var(--q-sombra-cartao);
+}
+.q-opcao[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--q-marcado);
+  color: #fff;
+  box-shadow: 0 4px 0 var(--q-marcado-sombra);
+  animation: q-pop 0.45s var(--q-mola);
+}
+.quiz .q-opcao[aria-pressed='true'] b {
+  color: #fff;
+}
+@keyframes q-pop {
+  40% {
+    transform: scale(1.035);
+  }
+  70% {
+    transform: scale(0.995);
+  }
+}
+
+/* O anel vira um selo branco com check que entra com mola. */
+.q-opcao__radio {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid #cfc9c1;
+}
+.q-opcao__radio svg {
+  width: 14px;
+  height: 14px;
+  color: #e5500b;
+  opacity: 0;
+  transform: scale(0);
+}
+.q-opcao[aria-pressed='true'] .q-opcao__radio {
+  border-width: 0;
+  background: #fff;
+  animation: q-selo 0.35s var(--q-mola);
+}
+.q-opcao[aria-pressed='true'] .q-opcao__radio svg {
+  opacity: 1;
+  transform: none;
+}
+.q-opcao__caixa {
+  border: 2px solid #cfc9c1;
+}
+.q-opcao[aria-pressed='true'] .q-opcao__caixa {
+  border-color: #fff;
+  background: #fff;
+  color: #e5500b;
+  animation: q-selo 0.35s var(--q-mola);
+}
+@keyframes q-selo {
+  0% {
+    transform: scale(0);
+  }
+  60% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Cartões com foto: mesma sombra sólida; marcado ganha a borda e a base laranja. */
+.q-card {
+  border-width: 1.5px;
+  box-shadow: 0 3px 0 var(--q-sombra-cartao);
+  transition:
+    transform 0.08s ease-out,
+    box-shadow 0.08s ease-out,
+    border-color 0.2s var(--q-saida);
+}
+.q-card:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 var(--q-sombra-cartao);
+}
+.q-card[aria-pressed='true'] {
+  border-color: #f0430f;
+  box-shadow: 0 4px 0 var(--q-marcado-sombra);
+  animation: q-pop 0.45s var(--q-mola);
+}
+.q-card[aria-pressed='true'] .q-card__rotulo {
+  background: var(--q-marcado);
+  color: #fff;
+}
+.q-card__marca {
+  display: grid;
+  place-items: center;
+}
+.q-card__marca svg {
+  width: 13px;
+  height: 13px;
+  color: #e5500b;
+  opacity: 0;
+}
+.q-card[aria-pressed='true'] .q-card__marca {
+  border-width: 0;
+  background: #fff;
+  animation: q-selo 0.35s var(--q-mola);
+}
+.q-card[aria-pressed='true'] .q-card__marca svg {
+  opacity: 1;
+}
+
+/* ---------- botão principal ---------- */
+.q-botao__face {
+  gap: 12px;
+  min-height: 56px;
+  font-size: 17px;
+}
+.q-botao__seta {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin: -6px -10px -6px 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+}
+.q-botao__seta svg {
+  width: 16px;
+  height: 16px;
+}
+/* Brilho que atravessa a face de tempos em tempos (o mesmo da capa). */
+.q-botao:not(:disabled) .q-botao__face::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  animation: q-inicio-brilho 3.6s ease-in-out 1.2s infinite;
+  pointer-events: none;
+}
+/* Desabilitado: o mesmo laranja, apagado (a pessoa entende que falta escolher). */
+.q-botao:disabled {
+  opacity: 0.45;
+}
+.q-botao:disabled .q-botao__base {
+  background: var(--q-marca-base);
+}
+.q-botao:disabled .q-botao__face {
+  background: var(--q-marca-grad);
+  color: #fff;
+}
+
+/* ---------- prova social embaixo do botão ---------- */
+.q-prova {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--q-mudo);
+}
+.quiz .q-prova b {
+  color: #141110;
+  font-weight: 800;
+}
+.q-prova__ponto {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #16a34a;
+  animation: q-ao-vivo 1.8s ease-out infinite;
+}
+@keyframes q-ao-vivo {
+  0% {
+    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 8px rgba(22, 163, 74, 0);
+  }
+}
+.q-rodape:has(.q-prova) {
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ---------- barra por etapas ---------- */
+.quiz__etapas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 14px;
+}
+.quiz__etapa {
+  min-width: 0;
+}
+.quiz__etapa-trilho {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: #ece9e5;
+}
+.quiz__etapa-trilho > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--q-marca-grad);
+  transition: width 0.5s var(--q-saida);
+}
+/* Bolinha "ao vivo" na ponta da etapa atual. */
+.quiz__etapa--atual .quiz__etapa-trilho > span::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: -6px;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #ff6b00;
+  box-sizing: border-box;
+  animation: q-ao-vivo-laranja 1.8s ease-out infinite;
+}
+@keyframes q-ao-vivo-laranja {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 107, 0, 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 8px rgba(255, 107, 0, 0);
+  }
+}
+.quiz__etapa-nome {
+  display: block;
+  margin-top: 6px;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #9a948d;
+}
+.quiz__etapa--atual .quiz__etapa-nome {
+  color: var(--q-laranja-texto);
+}
+
+/* Aviso de etapa concluída: pílula escura que desce e sobe. */
+.quiz__aviso-etapa {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: #141110;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 10px 24px rgba(20, 17, 16, 0.2);
+  transform: translateX(-50%);
+  animation: q-aviso-etapa 2.4s var(--q-saida) both;
+  pointer-events: none;
+}
+.quiz__aviso-etapa svg {
+  width: 16px;
+  height: 16px;
+  color: #4ade80;
+}
+@keyframes q-aviso-etapa {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -16px);
+  }
+  12%,
+  82% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -16px);
+  }
+}
+
+/* ---------- entrada em cascata (no lugar do deslize lateral) ---------- */
+.quiz--pergunta .quiz__tela,
+.quiz--pergunta .quiz__tela--volta {
+  animation: none;
+}
+.quiz--pergunta .quiz__tela :is(.q-cab, .q-lista__img, .q-confirma__itens, .q-info__texto, .q-info__comparador, .q-info__colunas, .q-video__player),
+.quiz--pergunta .quiz__tela :is(.q-lista, .q-cards) > * {
+  animation: q-sobe 0.45s var(--q-saida) both;
+}
+.quiz--pergunta .quiz__tela :is(.q-lista, .q-cards) > :nth-child(1) {
+  animation-delay: 0.06s;
+}
+.quiz--pergunta .quiz__tela :is(.q-lista, .q-cards) > :nth-child(2) {
+  animation-delay: 0.11s;
+}
+.quiz--pergunta .quiz__tela :is(.q-lista, .q-cards) > :nth-child(3) {
+  animation-delay: 0.16s;
+}
+.quiz--pergunta .quiz__tela :is(.q-lista, .q-cards) > :nth-child(4) {
+  animation-delay: 0.21s;
+}
+.quiz--pergunta .quiz__tela :is(.q-lista, .q-cards) > :nth-child(n + 5) {
+  animation-delay: 0.26s;
+}
+@keyframes q-sobe {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+/* O pulinho da opção marcada não pode ser engolido pela entrada. */
+.quiz--pergunta .quiz__tela .q-lista > .q-opcao[aria-pressed='true'],
+.quiz--pergunta .quiz__tela .q-cards > .q-card[aria-pressed='true'] {
+  animation: q-pop 0.45s var(--q-mola);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quiz--pergunta .quiz__tela :is(.q-cab, .q-lista__img, .q-confirma__itens, .q-info__texto, .q-info__comparador, .q-info__colunas, .q-video__player),
+  .quiz--pergunta .quiz__tela :is(.q-lista, .q-cards) > *,
+  .q-opcao[aria-pressed='true'],
+  .q-card[aria-pressed='true'],
+  .q-opcao__radio,
+  .q-opcao__caixa,
+  .q-card__marca,
+  .q-prova__ponto,
+  .quiz__etapa-trilho > span::after,
+  .q-botao__face::after,
+  .quiz__aviso-etapa {
+    animation: none !important;
+  }
+}
+
+/* ============================================================
+   Revisão do dono (08/12/2026, à tarde): laranja saturado nos
+   destaques, topo com a logo do Flameer, barra estilo Duolingo,
+   botões e caixas "táteis" (borda grossa e base sólida) e a capa
+   no molde da Trilha.IA.
+   ============================================================ */
+
+/* ---------- laranja vivo em todo destaque ---------- */
+.quiz {
+  --q-laranja-texto: #ff5a00;
+  --v2-acento: #ff5a00;
+  --q-caixa-borda: #ebe6e0;
+}
+.q-titulo b,
+.quiz .v2-acento {
+  font-weight: 800;
+  color: #ff5a1f;
+  background: linear-gradient(90deg, #ff6b00, #ff3b30);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* ---------- topo: voltar · barra · logo ---------- */
+.quiz__topo-dentro {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.quiz__topo-dentro .quiz__voltar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-width: 2px;
+  border-color: var(--q-caixa-borda);
+  box-shadow: 0 3px 0 var(--q-caixa-borda);
+}
+.quiz__topo-dentro span.quiz__voltar {
+  box-shadow: none;
+}
+.quiz__logo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--q-caixa-borda);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 3px 0 var(--q-caixa-borda);
+}
+.quiz__logo img {
+  width: 22px;
+  height: auto;
+}
+
+/* ---------- barra estilo Duolingo ---------- */
+.quiz__topo-dentro .quiz__barra {
+  flex: 1;
+  height: 16px;
+  margin-top: 0;
+  background: #ece8e3;
+  overflow: visible;
+}
+.quiz__barra > span {
+  --q-barra-matiz: 30;
+  overflow: hidden;
+  background: linear-gradient(90deg, hsl(40 100% 52%), hsl(var(--q-barra-matiz) 100% 52%));
+  /* Enche com mola: passa um pouco e assenta (como o Duolingo). */
+  transition:
+    width 0.7s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 0.7s ease;
+  box-shadow: 0 0 0 0 hsl(var(--q-barra-matiz) 100% 52% / 0.4);
+  animation: q-barra-brilha 0.9s ease-out;
+}
+/* Faixa de brilho em cima, a marca do Duolingo. */
+.quiz__barra > span::before {
+  top: 3px;
+  left: 6px;
+  right: 6px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.45);
+}
+/* Lampejo que atravessa a barra a cada avanço. */
+.quiz__barra-lampejo {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.75) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: q-barra-lampejo 0.9s ease-out 0.25s;
+  pointer-events: none;
+}
+@keyframes q-barra-lampejo {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes q-barra-brilha {
+  0% {
+    box-shadow: 0 0 0 0 hsl(var(--q-barra-matiz) 100% 52% / 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 7px hsl(var(--q-barra-matiz) 100% 52% / 0);
+  }
+}
+
+/* ---------- botão: base sólida de 6 px, raio de app ---------- */
+.q-botao {
+  padding-bottom: 6px;
+  border-radius: 18px;
+}
+.q-botao__base {
+  inset: 6px 0 0;
+  border-radius: 18px;
+}
+.q-botao__face {
+  min-height: 58px;
+  border-radius: 18px;
+}
+.q-botao:not(:disabled):active {
+  transform: none;
+}
+.q-botao:not(:disabled):active .q-botao__face {
+  transform: translateY(6px);
+}
+
+/* ---------- caixas "táteis": borda de 2 px e base sólida ---------- */
+.q-info__texto,
+.q-caso__bloco,
+.q-confirma__itens,
+.q-info__coluna,
+.qc-aviso,
+.q-campo .q-input {
+  border: 2px solid var(--q-caixa-borda);
+  box-shadow: 0 4px 0 var(--q-caixa-borda);
+}
+.q-caso__bloco--causa,
+.q-confirma__itens,
+.q-info__coluna--depois,
+.qc-aviso {
+  border-color: #ffc9a3;
+  box-shadow: 0 4px 0 #ffc9a3;
+}
+.qc-aviso--bloqueio {
+  border-color: #f5b5b5;
+  box-shadow: 0 4px 0 #f5b5b5;
+}
+.q-opcao,
+.q-card {
+  border-width: 2px;
+}
+
+/* ---------- capa no molde da Trilha.IA ---------- */
+.q-inicio--botao {
+  align-items: stretch;
+}
+.q-inicio__marca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 22px;
+  text-align: left;
+}
+.q-inicio__marca-logo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--q-caixa-borda);
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 3px 0 var(--q-caixa-borda);
+}
+.q-inicio__marca-logo img {
+  width: 25px;
+  height: auto;
+}
+.q-inicio__marca-nome {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: #141110;
+}
+.q-inicio__marca-nome {
+  font-size: 19px;
+  font-weight: 900;
+}
+.q-inicio__marca-nome small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: #ff5a00;
+}
+.q-inicio__selo {
+  flex: none;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: #f5f2ee;
+  font-size: 13px;
+  font-weight: 800;
+  color: #141110;
+}
+.q-inicio--botao .q-inicio__titulo {
+  font-size: clamp(28px, 8.4vw, 36px);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  color: #141110;
+}
+/* Foto quadrada (1100x1124), do rosto ao abdômen, sem cortar o óculos. */
+.q-inicio--botao .q-inicio__foto {
+  align-self: center;
+  width: min(100%, 40vh);
+  aspect-ratio: 1 / 1;
+  margin: 18px 0 14px;
+  border-radius: 24px;
+  border: 2px solid var(--q-caixa-borda);
+  box-shadow: 0 5px 0 var(--q-caixa-borda);
+}
+.q-inicio--botao .q-inicio__foto img {
+  object-position: 50% 0%;
+}
+.q-inicio--botao .q-inicio__foto::after {
+  display: none;
+}
+.q-inicio--botao .q-inicio__sub {
+  align-self: center;
+  margin: 0;
+  max-width: 34ch;
+  font-size: 16px;
+  color: #5d5650;
+}
+.q-inicio__botao .q-botao__face {
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  font-weight: 900;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quiz__barra > span,
+  .quiz__barra-lampejo {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ---------- diagnóstico visual (o seu caso) ---------- */
+.q-caso__selo {
+  border: 2px solid #ffc9a3;
+  background: #fff;
+}
+.q-caso__painel {
+  margin-top: 18px;
+  padding: 16px 16px 12px;
+  border: 2px solid var(--q-caixa-borda);
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 4px 0 var(--q-caixa-borda);
+}
+.q-caso__painel-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.q-caso__painel-topo .q-caso__rotulo {
+  margin: 0 !important;
+  color: #5d5650 !important;
+}
+.q-caso__nivel {
+  flex: none;
+  padding: 5px 12px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+}
+.q-caso__nivel--0 {
+  background: #22a35a;
+}
+.q-caso__nivel--1 {
+  background: #d99a00;
+}
+.q-caso__nivel--2 {
+  background: #ff6b00;
+}
+.q-caso__nivel--3 {
+  background: #e5341d;
+}
+.q-medidor2 {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  margin: 6px auto 0;
+}
+.q-medidor2__ponteiro {
+  transform-box: view-box;
+  transform-origin: 120px 120px;
+  transform: rotate(var(--q-angulo));
+  animation: q-ponteiro 2.2s cubic-bezier(0.3, 0.9, 0.3, 1) 0.2s both;
+}
+@keyframes q-ponteiro {
+  0% {
+    transform: rotate(-88deg);
+  }
+  70% {
+    transform: rotate(calc(var(--q-angulo) + 6deg));
+  }
+  100% {
+    transform: rotate(var(--q-angulo));
+  }
+}
+.q-caso__estimativa {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--q-mudo);
+}
+
+/* Hoje → Seu objetivo */
+.q-caso__fotos {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.q-caso__fotos figure {
+  margin: 0;
+  overflow: hidden;
+  border: 2px solid var(--q-caixa-borda);
+  border-radius: 18px;
+  background: #ececec;
+  box-shadow: 0 4px 0 var(--q-caixa-borda);
+}
+.q-caso__fotos img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.q-caso__fotos figcaption {
+  padding: 8px 6px;
+  background: #fff;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: #141110;
+}
+.q-caso__fotos .q-caso__foto-meta {
+  border-color: #ffc9a3;
+  box-shadow: 0 4px 0 #ffc9a3;
+}
+.q-caso__fotos .q-caso__foto-meta figcaption {
+  background: linear-gradient(135deg, #ff6b00, #f0430f);
+  color: #fff;
+}
+.q-caso__seta {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ff6b00, #f0430f);
+  color: #fff;
+}
+.q-caso__seta svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Barras do que a pessoa respondeu (como as métricas da Trilha). */
+.q-caso__metricas {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.q-caso__metricas li {
+  display: grid;
+  grid-template-columns: 1fr 70px auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.q-caso__metrica-nome {
+  color: #5d5650;
+}
+.q-caso__metrica-barra {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: #f0ece7;
+  overflow: hidden;
+}
+.q-caso__metrica-barra > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ff7a00, #e5341d);
+  animation: q-cresce 1.2s var(--q-saida) 0.6s both;
+}
+@keyframes q-cresce {
+  from {
+    width: 0;
+  }
+}
+.q-caso__metrica-valor {
+  font-weight: 800;
+  color: #d9341a;
+  text-align: right;
+}
+
+/* Tópicos com ícone: "!" vermelho na causa, check verde nas respostas. */
+.q-caso__itens {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.q-caso__itens li {
+  position: relative;
+  padding-left: 30px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--q-suave);
+}
+.q-caso__itens li::before {
+  position: absolute;
+  left: 0;
+  top: 1px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+}
+.q-caso__itens--alerta li::before {
+  content: '!';
+  border: 2px solid #e5341d;
+  color: #e5341d;
+}
+.q-caso__itens--ok li::before {
+  content: '✓';
+  background: #22a35a;
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .q-medidor2__ponteiro,
+  .q-caso__metrica-barra > span {
+    animation: none;
+  }
+}
+
+/* ---------- capa: prova social entre louros ---------- */
+.q-louros {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 14px 0 0;
+}
+.q-louros__ramo {
+  flex: none;
+  width: 38px;
+  height: 70px;
+}
+.q-louros__centro {
+  text-align: center;
+}
+.q-louros__numero {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: #141110;
+}
+.q-louros__texto {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #5d5650;
+}
+.q-louros__estrelas {
+  margin: 4px 0 0;
+  font-size: 15px;
+  letter-spacing: 3px;
+  color: #d9a23a;
+}
+/* Capa numa tela só: foto menor, título mais justo, louros acima do botão. */
+.q-inicio__marca {
+  margin-bottom: 14px;
+}
+.q-inicio__marca-nome small {
+  white-space: nowrap;
+}
+.q-inicio--botao .q-inicio__titulo {
+  font-size: clamp(26px, 7.6vw, 34px);
+}
+.q-inicio--botao .q-inicio__foto {
+  width: min(100%, 30vh);
+  margin: 14px 0 10px;
+}
+.q-inicio--botao .q-inicio__sub {
+  font-size: 15px;
+  line-height: 1.4;
+}
+.q-inicio--botao .q-louros {
+  margin-top: 10px;
+}
+
+/* ---------- barra Duolingo em 3 etapas (Perfil · Diagnóstico · Plano) ---------- */
+.quiz__topo-dentro {
+  align-items: flex-start;
+}
+.quiz__topo-dentro .quiz__etapas {
+  flex: 1;
+  min-width: 0;
+  margin-top: 12px;
+  gap: 5px;
+}
+.quiz__etapas .quiz__barra {
+  height: 14px;
+  margin: 0;
+  border-radius: 999px;
+  background: #ece8e3;
+}
+/* A cor vem da barra toda (--q-barra-matiz no contêiner), não de cada trilho. */
+.quiz__etapas .quiz__barra > span {
+  --q-barra-matiz: inherit;
+  min-width: 14px;
+}
+.quiz__etapas .quiz__etapa-nome {
+  margin-top: 5px;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  color: #a39d96;
+}
+.quiz__etapas .quiz__etapa--atual .quiz__etapa-nome {
+  color: #ff5a00;
+}
+/* "DIAGNÓSTICO" inteiro no trilho de ~74 px do celular. */
+.quiz__etapas .quiz__etapa-nome {
+  overflow: visible;
+  text-overflow: clip;
+  font-size: 9.5px;
+  letter-spacing: 0.02em;
+}
+
+/* ---------- ícone 3D no quadradinho à esquerda da opção ---------- */
+.q-opcao__icone {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -6px 0 -6px -4px;
+  border-radius: 12px;
+  background: #f5f2ee;
+  transition: background-color 0.2s var(--q-saida);
+}
+.q-opcao__icone img {
+  width: 30px;
+  height: 30px;
+}
+.q-opcao[aria-pressed='true'] .q-opcao__icone {
+  background: #fff;
+}
+.q-opcao:has(.q-opcao__icone) {
+  gap: 12px;
+}
+
+/* ---------- cores das 3 etapas: Perfil laranja, Diagnóstico azul, Plano verde ---------- */
+.quiz__etapa--cor0 .quiz__barra > span {
+  background: linear-gradient(90deg, #ffa200, #ff5a00);
+}
+.quiz__etapa--cor1 .quiz__barra > span {
+  background: linear-gradient(90deg, #4fc3ff, #1e6bff);
+}
+.quiz__etapa--cor2 .quiz__barra > span {
+  background: linear-gradient(90deg, #5be584, #16a34a);
+}
+.quiz__etapas .quiz__etapa--atual.quiz__etapa--cor0 .quiz__etapa-nome,
+.quiz__etapas .quiz__etapa--feita.quiz__etapa--cor0 .quiz__etapa-nome {
+  color: #ff5a00;
+}
+.quiz__etapas .quiz__etapa--atual.quiz__etapa--cor1 .quiz__etapa-nome,
+.quiz__etapas .quiz__etapa--feita.quiz__etapa--cor1 .quiz__etapa-nome {
+  color: #1e6bff;
+}
+.quiz__etapas .quiz__etapa--atual.quiz__etapa--cor2 .quiz__etapa-nome {
+  color: #16a34a;
+}
+
+/* ---------- anel do "calculando" em degradê ---------- */
+.q-anel circle {
+  stroke-width: 12;
+}
+.q-anel__fundo {
+  stroke: #ece8e3;
+}
+.q-anel__frente {
+  stroke: url(#q-anel-degrade);
+}
+.q-anel__pct {
+  background: linear-gradient(135deg, #ff6b00, #2f7bff 55%, #1fb65a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* ---------- diagnóstico: selo verde, métricas em 3 colunas alinhadas ---------- */
+.q-caso__selo {
+  border-color: #16a34a;
+  background: #16a34a;
+  color: #fff;
+}
+.q-caso__selo::before {
+  content: '✓ ';
+}
+.q-caso__metricas {
+  grid-template-columns: max-content 1fr max-content;
+  column-gap: 12px;
+  row-gap: 14px;
+  padding: 16px;
+  border: 2px solid var(--q-caixa-borda);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 4px 0 var(--q-caixa-borda);
+}
+.q-caso__metricas li {
+  display: contents;
+}
+.q-caso__metrica-nome {
+  align-self: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: #141110;
+}
+.q-caso__metrica-barra {
+  align-self: center;
+  height: 12px;
+  background: #ece8e3;
+}
+.q-caso__metrica-barra > span {
+  background: linear-gradient(90deg, #ff8a00, #e5341d);
+}
+.q-caso__metrica-valor {
+  align-self: center;
+  min-width: 84px;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 900;
+  color: #e5341d;
+}
+/* A barra precisa de espaço: nome e valor curtos, a barra pega o meio. */
+.q-caso__metricas {
+  grid-template-columns: minmax(0, 1.15fr) minmax(64px, 1fr) max-content;
+  column-gap: 10px;
+}
+.q-caso__metrica-nome {
+  font-size: 13px;
+  line-height: 1.25;
+}
+.q-caso__metrica-valor {
+  min-width: 0;
+  font-size: 13px;
+}

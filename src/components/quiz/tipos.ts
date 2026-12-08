@@ -19,6 +19,8 @@ export interface Opcao {
   rotulo: string;
   /** Imagem (telas `cards`). */
   img?: string;
+  /** Ícone 3D no quadradinho à esquerda do texto (telas `lista` e `multi`). */
+  icone?: string;
   /** Marca a opção "nenhum/nada": desmarca as outras (telas `multi`). */
   exclusiva?: boolean;
 }
@@ -64,6 +66,8 @@ export interface TelaLista extends Base {
   chave: string;
   titulo: Texto;
   sub?: Texto;
+  /** Ilustração entre o título e as opções (ex.: o corpo com setas nos locais da gordura). */
+  img?: string;
   opcoes: Opcao[];
 }
 
@@ -89,6 +93,8 @@ export interface TelaNumero extends Base {
   inicial: number;
   /** Validação extra; devolve a mensagem de erro ou null. */
   validar?: (valor: number, r: Respostas) => string | null;
+  /** Aviso que NÃO trava (a pessoa pode seguir); devolve a mensagem ou null. */
+  avisar?: (valor: number, r: Respostas) => string | null;
 }
 
 /** Data de nascimento (dia/mês/ano). Grava `nascimento` = 'AAAA-MM-DD'. */
@@ -134,6 +140,8 @@ export interface TelaInfo extends Base {
   };
   /** Destaque numérico grande (ex.: "+5.500"). */
   destaque?: Texto;
+  /** Duas listas lado a lado embaixo do antes e depois (ex.: "De um lado" / "Do outro"). */
+  colunas?: { antes: { titulo: string; itens: string[] }; depois: { titulo: string; itens: string[] } };
   botao?: string;
 }
 
@@ -161,8 +169,61 @@ export interface TelaNome extends Base {
 export interface TelaEmail extends Base {
   k: 'email';
   titulo: Texto;
-  sub: Texto;
+  sub?: Texto;
   aviso: string;
+  /** Texto do botão (padrão: "Ver o meu plano"). */
+  botao?: string;
+  /** Qual roteiro gerou o lead: vai em `extras.roteiro` (sem ele, vai a variante do teste A/B). */
+  roteiro?: string;
+}
+
+/**
+ * "Pelo que entendi, hoje seus principais desafios são…": devolve as respostas
+ * em tópicos e pergunta se está certo. "Falta alguma coisa" abre um campo curto
+ * e opcional. Grava `chave` ('sim' | 'falta') e, se escreveu, `chaveTexto`.
+ */
+export interface TelaConfirmacao extends Base {
+  k: 'confirmacao';
+  chave: string;
+  chaveTexto: string;
+  titulo: Texto;
+  /** Tópicos montados das respostas; os vazios somem. */
+  itens: Texto[];
+  pergunta: string;
+  sim: string;
+  falta: string;
+  /** Rótulo do campo que abre no "falta alguma coisa". */
+  campo: string;
+}
+
+/**
+ * Mini VSL no Flameer Player. O botão só aparece quando o vídeo chega em
+ * `delaySegundos` (o mesmo mecanismo do upsell). Sem `flameer`, mostra o espaço
+ * reservado do vídeo e o botão já aparece (para testar o quiz antes do vídeo).
+ * Com `checkout`, o botão leva ao checkout da Cakto em vez de avançar.
+ */
+export interface TelaVideo extends Base {
+  k: 'video';
+  /** Id estável no funil do painel (são duas telas de vídeo). */
+  id: string;
+  titulo?: Texto;
+  sub?: Texto;
+  /** Id do vídeo no painel do Flameer Player; vazio = espaço reservado. */
+  flameer: string;
+  delaySegundos: number;
+  botao: string;
+  /** Leva ao checkout (`CtaButton`) com esta origem, em vez de avançar. */
+  checkout?: string;
+}
+
+/**
+ * Diagnóstico do quiz novo ("{nome}, o seu caso:"): uma estrutura comum e uma
+ * frase que muda conforme o tipo de corpo (`corpo`). Os textos ficam em
+ * `content/quiz-2027.ts` (`textosCaso`).
+ */
+export interface TelaCaso extends Base {
+  k: 'caso';
+  botao: string;
 }
 
 /** Diagnóstico personalizado (IMC, capa, projeção de 42 dias). */
@@ -207,7 +268,10 @@ export type Tela =
   | TelaProjecao
   | TelaPlano
   | TelaDesconto
-  | TelaOferta;
+  | TelaOferta
+  | TelaConfirmacao
+  | TelaVideo
+  | TelaCaso;
 
 /** Props comuns de todo componente de tela. */
 export interface PropsTela<T extends Tela = Tela> {

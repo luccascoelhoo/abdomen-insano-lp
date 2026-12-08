@@ -26,6 +26,8 @@ export function TelaNumero({ tela, respostas, responder }: PropsTela<TelaNumeroT
 
   // A trava do conteúdo (IMC da meta < 18,5), ao vivo, no card de aviso do app.
   const aviso = tela.validar?.(valor, respostas) ?? null;
+  // Aviso leve, que não impede de seguir (ex.: meta acima do ritmo seguro).
+  const alerta = aviso ? null : (tela.avisar?.(valor, respostas) ?? null);
 
   let diferenca: string | null = null;
   if (ehMeta && pesoAtual !== null) {
@@ -67,7 +69,10 @@ export function TelaNumero({ tela, respostas, responder }: PropsTela<TelaNumeroT
           <Rico texto={diferenca} />
         </p>
       )}
-      <div aria-live="polite">{aviso && <Aviso texto={aviso} />}</div>
+      <div aria-live="polite">
+        {aviso && <Aviso texto={aviso} bloqueante />}
+        {alerta && <Aviso texto={alerta} />}
+      </div>
       <BotaoContinuar disabled={!!aviso} onClick={continuar} />
     </div>
   );

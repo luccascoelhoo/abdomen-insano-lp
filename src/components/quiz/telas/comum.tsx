@@ -22,8 +22,21 @@ export function Cabecalho({ titulo, sub, respostas }: { titulo: Texto; sub?: Tex
   );
 }
 
-/** Tempo que a opção tocada fica marcada antes de avançar (resposta visual ao dedo). */
-const ESPERA_MS = 180;
+/**
+ * Tempo que a opção tocada fica marcada antes de avançar: o bastante para ver o
+ * cartão encher de laranja e o selo entrar (era 180 ms antes do design novo).
+ */
+const ESPERA_MS = 400;
+
+/**
+ * Toque "tátil": uma vibração curtinha no celular que suporta (Android; o
+ * iPhone ignora). Acompanha o cartão afundando e o selo entrando.
+ */
+export function vibrar(ms = 12) {
+  try {
+    navigator.vibrate?.(ms);
+  } catch {}
+}
 
 /**
  * Escolha única que avança ao tocar: marca a opção na hora e só depois grava e
@@ -39,6 +52,7 @@ export function useEscolhaUnica(chave: string, respostas: Respostas, responder: 
 
   const escolher = (v: string) => {
     if (escolhido !== null) return;
+    vibrar();
     setEscolhido(v);
     timer.current = window.setTimeout(() => responder({ [chave]: v }), ESPERA_MS);
   };
@@ -70,18 +84,53 @@ type PropsBotao = {
  */
 export function BotaoTresD({ children = 'Continuar', disabled, onClick, type = 'button', className }: PropsBotao) {
   return (
-    <button type={type} className={className ? `q-botao ${className}` : 'q-botao'} disabled={disabled} onClick={onClick}>
+    <button
+      type={type}
+      className={className ? `q-botao ${className}` : 'q-botao'}
+      disabled={disabled}
+      onClick={() => {
+        vibrar();
+        onClick?.();
+      }}
+    >
       <span className="q-botao__base" aria-hidden="true" />
-      <span className="q-botao__face">{children}</span>
+      <span className="q-botao__face">
+        {children}
+        <SetaDoBotao />
+      </span>
     </button>
   );
 }
 
+/** Seta num círculo claro à direita do rótulo do botão principal. */
+export function SetaDoBotao() {
+  return (
+    <span className="q-botao__seta" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M5 12h14M13 6l6 6-6 6" />
+      </svg>
+    </span>
+  );
+}
+
+/** Linha de prova social embaixo do botão, com a bolinha "ao vivo". Só número nosso e real. */
+export function ProvaSocial() {
+  return (
+    <p className="q-prova">
+      <span className="q-prova__ponto" aria-hidden="true" />
+      <span>
+        <b>+5.500 alunos</b> já entraram no desafio
+      </span>
+    </p>
+  );
+}
+
 /** Botão principal das telas que avançam por botão: o BotaoTresD fixo no rodapé. */
-export function BotaoContinuar(props: PropsBotao) {
+export function BotaoContinuar({ prova = true, ...props }: PropsBotao & { prova?: boolean }) {
   return (
     <div className="q-rodape">
       <BotaoTresD {...props} />
+      {prova && <ProvaSocial />}
     </div>
   );
 }

@@ -12,7 +12,7 @@ export * from './calculos';
  * O progresso salvo guarda o índice da tela: ao mudar a ordem ou a quantidade
  * de telas em `content/quiz.ts`, suba a versão para ninguém voltar na tela errada.
  */
-export const VERSAO_QUIZ = 9;
+export const VERSAO_QUIZ = 10;
 const CHAVE_LOCAL = `ai_quiz_v${VERSAO_QUIZ}`;
 /** Toques mais próximos que isso viram um só (toque duplo pulava telas). */
 const TRAVA_MS = 400;
@@ -63,7 +63,7 @@ export function useQuiz(telas: Tela[], sufixo = '') {
       const s = JSON.parse(localStorage.getItem(chaveLocal) ?? 'null') as Salvo | null;
       const recomecarDoZero = new URLSearchParams(window.location.search).has('novo');
       const parado = Date.now() - (s?.t ?? 0);
-      const primeiraDoResultado = telas.findIndex((t) => t.k === 'diagnostico');
+      const primeiraDoResultado = telas.findIndex((t) => t.k === 'diagnostico' || t.k === 'caso');
       const jaViuResultado = !!s && primeiraDoResultado >= 0 && s.i >= primeiraDoResultado;
       const valido = !!s && !!s.t && parado <= VALIDADE_MS && !(jaViuResultado && parado > VALIDADE_RESULTADO_MS);
       if (s && valido && !recomecarDoZero && typeof s.i === 'number' && s.r) {

@@ -4,7 +4,8 @@ import Image from 'next/image';
 import { Rico } from '@/components/v2/Rico';
 import { texto } from '../motor';
 import type { PropsTela, TelaInicio as TelaInicioT } from '../tipos';
-import { useEscolhaUnica } from './comum';
+import { BotaoContinuar, useEscolhaUnica } from './comum';
+import { ProvaLouros } from './ProvaLouros';
 
 /**
  * Capa do quiz. Com `pergunta`, a promessa vem em cima e a primeira pergunta
@@ -16,7 +17,20 @@ export function TelaInicio({ tela, respostas, avancar, responder }: PropsTela<Te
   const nota = texto(tela.nota, respostas);
   const credito = texto(tela.credito, respostas);
   return (
-    <section className={`q-inicio${tela.pergunta ? ' q-inicio--pergunta' : ''}`}>
+    <section className={`q-inicio${tela.pergunta ? ' q-inicio--pergunta' : ' q-inicio--botao'}`}>
+      {!tela.pergunta && (
+        <div className="q-inicio__marca">
+          <span className="q-inicio__marca-logo">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/img/flameer-logo.webp" alt="" width={26} height={28} />
+          </span>
+          <span className="q-inicio__marca-nome">
+            Flameer
+            <small>Desafio Abdômen Insano</small>
+          </span>
+          <span className="q-inicio__selo">⏱ 2 minutos</span>
+        </div>
+      )}
       <h1 className="q-inicio__titulo">
         <Rico texto={texto(tela.titulo, respostas)} />
       </h1>
@@ -38,10 +52,10 @@ export function TelaInicio({ tela, respostas, avancar, responder }: PropsTela<Te
           <p className="q-inicio__sub">
             <Rico texto={texto(tela.sub, respostas)} />
           </p>
-          <button type="button" className="q-inicio__cta" onClick={avancar}>
-            <span className="q-inicio__base" aria-hidden="true" />
-            <span className="q-inicio__face">{tela.botao}</span>
-          </button>
+          <ProvaLouros />
+          <BotaoContinuar onClick={avancar} className="q-inicio__botao" prova={false}>
+            {tela.botao}
+          </BotaoContinuar>
         </>
       )}
 
