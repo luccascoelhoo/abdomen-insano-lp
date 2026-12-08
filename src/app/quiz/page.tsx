@@ -12,9 +12,19 @@ import './controles.css';
 
 export const metadata: Metadata = {
   title: 'Descubra o que está escondendo o seu abdômen | Desafio Abdômen Insano',
-  description: 'Responda em 2 minutos e receba o seu Plano Capa Zero de 42 dias.',
+  description: 'Responda em 2 minutos e receba o seu diagnóstico: o que esconde o seu abdômen e como trincar em 42 dias.',
   // Página de anúncio: fora do Google para não competir com a home.
   robots: { index: false, follow: true },
+  // Quem manda o link do quiz no WhatsApp vê o quiz, não a home.
+  openGraph: {
+    type: 'website',
+    url: 'https://quiz.abdomeninsano.com.br',
+    locale: 'pt_BR',
+    siteName: 'Desafio Abdômen Insano',
+    title: 'Descubra o que está escondendo o seu abdômen',
+    description: 'Responda em 2 minutos e receba o seu diagnóstico de graça.',
+    images: [{ url: '/img/og-card.jpg', width: 1200, height: 630, alt: 'Desafio Abdômen Insano' }],
+  },
 };
 
 /**
