@@ -39,9 +39,10 @@ export async function POST(req: Request) {
     const b = JSON.parse(bruto) as Record<string, unknown>;
     const sessao = texto(b.sessao, 64);
     const tela = texto(b.tela, 40);
-    const indice = int(b.indice, 200);
+    if (b.evento !== 'view' && b.evento !== 'voltar' && b.evento !== 'checkout' && b.evento !== 'video') return vazio;
+    // No evento `video`, o índice é o segundo do vídeo (até 1 hora); nos outros, a posição da tela.
+    const indice = int(b.indice, b.evento === 'video' ? 3600 : 200);
     if (!sessao || sessao.length < 8 || !tela || indice === null) return vazio;
-    if (b.evento !== 'view' && b.evento !== 'voltar' && b.evento !== 'checkout') return vazio;
     const { error } = await supabaseAdmin().from('quiz_eventos').insert({
       sessao,
       evento: b.evento,

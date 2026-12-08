@@ -43,8 +43,11 @@ export function jornadaDeTeste(): boolean {
 }
 
 export type EventoQuiz = {
-  /** `checkout` = clicou num botão de compra da oferta do quiz. */
-  evento: 'view' | 'voltar' | 'checkout';
+  /**
+   * `checkout` = clicou num botão de compra da oferta do quiz. `video` = a mini VSL
+   * da tela `tela` chegou a `indice` segundos (marcos de 5 em 5 s).
+   */
+  evento: 'view' | 'voltar' | 'checkout' | 'video';
   indice: number;
   tela: string;
   indiceAnterior?: number;

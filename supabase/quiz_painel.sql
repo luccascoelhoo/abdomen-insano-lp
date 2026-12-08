@@ -22,7 +22,8 @@ alter table public.quiz_eventos
 
 alter table public.quiz_eventos drop constraint if exists quiz_eventos_evento_check;
 alter table public.quiz_eventos
-  add constraint quiz_eventos_evento_check check (evento in ('view', 'voltar', 'checkout'));
+  -- `video` (dez/2026): a mini VSL do quiz novo chegou a N segundos (marcos de 5 em 5 s).
+  add constraint quiz_eventos_evento_check check (evento in ('view', 'voltar', 'checkout', 'video'));
 
 -- Sessões que contam: fora as marcadas como teste no evento e as que pertencem
 -- a um lead marcado como teste (o time testando sem `?teste=1`).
