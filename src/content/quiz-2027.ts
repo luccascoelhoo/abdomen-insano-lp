@@ -23,7 +23,6 @@ const VARIACAO_MAXIMA_42_DIAS = 3;
 const VARIACAO_PERIGOSA_42_DIAS = 6;
 const kg = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ','));
 
-const img = (n: string) => `/img/quiz/${n}-cinza.webp`;
 /** Ícone 3D (Fluent Emoji da Microsoft, licença MIT: `public/img/quiz/icones/`). */
 const ic = (nome: string) => `/img/quiz/icones/${nome}.webp`;
 /** Opções a partir de [valor, rótulo, ícone?]. */
@@ -543,12 +542,12 @@ export const NIVEIS_GORDURA = ['Baixa', 'Moderada', 'Alta', 'Muito alta'] as con
 
 const NIVEL_DO_CORPO: Record<string, number> = { magro: 1, normal: 2, forte: 2, acima: 3 };
 
-/** Foto do objetivo (as do quiz anterior), pelo objetivo escolhido. */
+/** Foto do objetivo (geradas em 08/12/2026, no mesmo padrão das do corpo), pelo objetivo escolhido. */
 const FOTO_OBJETIVO: Record<string, string> = {
-  trincado: img('objetivo-1'),
-  perder: img('objetivo-0'),
-  secar: img('objetivo-0'),
-  massa: img('objetivo-2'),
+  trincado: novo('objetivo-trincado'),
+  perder: novo('objetivo-perder'),
+  secar: novo('objetivo-secar'),
+  massa: novo('objetivo-massa'),
 };
 
 const METRICA_TEMPO: Record<string, [string, number]> = {
