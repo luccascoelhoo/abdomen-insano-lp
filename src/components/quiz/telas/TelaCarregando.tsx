@@ -60,6 +60,14 @@ export function TelaCarregando({ tela, avancar }: PropsTela<TelaCarregandoT>) {
         aria-valuenow={estado.pct}
       >
         <svg viewBox="0 0 120 120" aria-hidden="true">
+          {/* Degradê nas cores das 3 etapas da barra do topo: laranja, azul e verde. */}
+          <defs>
+            <linearGradient id="q-anel-degrade" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#ff6b00" />
+              <stop offset="0.5" stopColor="#2f7bff" />
+              <stop offset="1" stopColor="#1fb65a" />
+            </linearGradient>
+          </defs>
           <circle className="q-anel__fundo" cx="60" cy="60" r={RAIO} />
           <circle
             className="q-anel__frente"

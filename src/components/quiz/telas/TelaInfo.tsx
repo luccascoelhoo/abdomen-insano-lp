@@ -11,6 +11,31 @@ import { BotaoContinuar } from './comum';
 export function TelaInfo({ tela, respostas, avancar }: PropsTela<TelaInfoT>) {
   const destaque = texto(tela.destaque, respostas);
   const img = texto(tela.img, respostas);
+  // Com as colunas (tela de autoridade), a prova vem antes do texto, como no roteiro.
+  const prova = (
+    <>
+      {/* Antes e depois embaixo do texto (referência: tela de autoridade do Cariani). */}
+      {tela.comparador && (
+        <div className="q-info__comparador">
+          <AntesDepois {...tela.comparador} />
+        </div>
+      )}
+      {tela.colunas && (
+        <div className="q-info__colunas">
+          {[tela.colunas.antes, tela.colunas.depois].map((c, i) => (
+            <div key={i} className={`q-info__coluna${i ? ' q-info__coluna--depois' : ''}`}>
+              <p className="q-info__coluna-titulo">{c.titulo}</p>
+              <ul>
+                {c.itens.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
   return (
     <section className="q-info">
       {destaque && <p className="q-info__destaque">{destaque}</p>}
@@ -28,6 +53,7 @@ export function TelaInfo({ tela, respostas, avancar }: PropsTela<TelaInfoT>) {
           />
         </div>
       )}
+      {tela.colunas && prova}
       <div className="q-info__texto">
         {tela.linhas
           .map((l) => texto(l, respostas))
@@ -38,12 +64,7 @@ export function TelaInfo({ tela, respostas, avancar }: PropsTela<TelaInfoT>) {
             </p>
           ))}
       </div>
-      {/* Antes e depois embaixo do texto (referência: tela de autoridade do Cariani). */}
-      {tela.comparador && (
-        <div className="q-info__comparador">
-          <AntesDepois {...tela.comparador} />
-        </div>
-      )}
+      {!tela.colunas && prova}
       <BotaoContinuar onClick={avancar}>{tela.botao ?? 'Continuar'}</BotaoContinuar>
     </section>
   );

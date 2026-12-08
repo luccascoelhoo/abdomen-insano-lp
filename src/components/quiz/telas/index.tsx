@@ -17,6 +17,9 @@ import { TelaProjecao } from './TelaProjecao';
 import { TelaPlano } from './TelaPlano';
 import { TelaDesconto } from './TelaDesconto';
 import { TelaOferta } from './TelaOferta';
+import { TelaConfirmacao } from './TelaConfirmacao';
+import { TelaVideo } from './TelaVideo';
+import { TelaCaso } from './TelaCaso';
 
 /** Registro: um componente por `k` de tela. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -38,4 +41,7 @@ export const TELAS: Record<Tela['k'], ComponentType<any>> = {
   plano: TelaPlano,
   desconto: TelaDesconto,
   oferta: TelaOferta,
+  confirmacao: TelaConfirmacao,
+  video: TelaVideo,
+  caso: TelaCaso,
 };

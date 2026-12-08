@@ -62,11 +62,12 @@ export function TelaEmail({ tela, respostas, responder }: PropsTela<TelaEmailT>)
     rastrear('Lead');
     // Sem `await`: a pessoa segue para o diagnóstico enquanto o cadastro viaja.
     const payload = montarPayload({ ...respostas, ...valores }, utmDoNavegador(), site);
-    // Qual começo do teste A/B a pessoa viu (lib/quiz-variante.ts).
-    const inicio = varianteSalva();
+    // Qual roteiro gerou o lead; no quiz antigo, qual começo do teste A/B a pessoa viu.
+    const inicio = tela.roteiro ? undefined : varianteSalva();
+    const marca: Record<string, string> = tela.roteiro ? { roteiro: tela.roteiro } : inicio ? { inicio } : {};
     enviarQuiz({
       ...payload,
-      extras: inicio ? { ...payload.extras, inicio } : payload.extras,
+      extras: { ...payload.extras, ...marca },
       sessao: sessaoDoQuiz(),
       teste: jornadaDeTeste(),
     }).catch(() => {});
@@ -118,7 +119,7 @@ export function TelaEmail({ tela, respostas, responder }: PropsTela<TelaEmailT>)
       </div>
 
       <BotaoContinuar type="submit" disabled={enviando}>
-        Ver o meu plano
+        {tela.botao ?? 'Ver o meu plano'}
       </BotaoContinuar>
 
       {/* UM aviso só, em cinza, embaixo do botão: o que fazer com o e-mail, o aceite dos

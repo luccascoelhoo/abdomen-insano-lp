@@ -62,7 +62,10 @@ export function TelaNome({ tela, respostas, responder }: PropsTela<TelaNomeT>) {
         )}
       </div>
 
-      <BotaoContinuar type="submit">Continuar</BotaoContinuar>
+      {/* Só acende quando há um nome: antes o botão já parecia clicável com o campo vazio. */}
+      <BotaoContinuar type="submit" disabled={nome.trim().length < 2}>
+        Continuar
+      </BotaoContinuar>
     </form>
   );
 }
