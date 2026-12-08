@@ -1,6 +1,6 @@
 import { logado } from '@/lib/quiz-painel';
 import { ErroDoPainel, PERIODOS, desde, diasDoPeriodo, lerLeads } from '@/lib/painel/dados';
-import { PERGUNTAS } from '@/lib/painel/respostas';
+import { OPCOES_DO_QUIZ_NOVO, PERGUNTAS } from '@/lib/painel/respostas';
 import { TEXTO } from '@/lib/painel/tema';
 import { versaoValida } from '@/lib/painel/versoes';
 import { Cabeca, Erro, Periodo, Vazio, num } from '../_ui/Blocos';
@@ -47,7 +47,7 @@ export default async function Respostas({ searchParams }: { searchParams: Promis
       {leads.length === 0 ? (
         <Vazio>Nenhum lead neste período.</Vazio>
       ) : (
-        <RespostasPorVersao leads={leads} perguntas={PERGUNTAS} versaoInicial={versaoInicial} />
+        <RespostasPorVersao leads={leads} perguntas={PERGUNTAS} opcoesDoQuizNovo={OPCOES_DO_QUIZ_NOVO} versaoInicial={versaoInicial} />
       )}
       <p className="mt-4 text-[12px]" style={{ color: TEXTO.t3 }}>
         Jornadas de teste não entram. A versão vem da marca que o lead levou ao deixar o e-mail (e, nos leads mais antigos, da data).

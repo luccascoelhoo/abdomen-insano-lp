@@ -85,6 +85,11 @@ function perguntasDe(telas: Tela[]): Pergunta[] {
  * mesma chave existe nos dois, os rótulos das opções se juntam (o novo vence).
  * No fim, o texto livre do "Falta alguma coisa" (sem opções: não entra na nota).
  */
+/** As opções que existem no quiz novo, por pergunta (a aba Respostas mostra só elas nessa versão). */
+export const OPCOES_DO_QUIZ_NOVO: Record<string, string[]> = Object.fromEntries(
+  perguntasDe(telasQuiz2027).map((p) => [p.chave, Object.keys(p.opcoes)]),
+);
+
 export const PERGUNTAS: Pergunta[] = (() => {
   const novas = perguntasDe(telasQuiz2027);
   const porChave = new Map(novas.map((p) => [p.chave, p]));

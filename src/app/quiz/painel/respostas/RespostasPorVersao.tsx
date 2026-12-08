@@ -21,10 +21,13 @@ export type LeadDasRespostas = {
 export function RespostasPorVersao({
   leads,
   perguntas,
+  opcoesDoQuizNovo,
   versaoInicial,
 }: {
   leads: LeadDasRespostas[];
   perguntas: Pergunta[];
+  /** As opções de cada pergunta no quiz novo: nessa versão, só elas aparecem. */
+  opcoesDoQuizNovo: Record<string, string[]>;
   versaoInicial: VersaoDoQuiz | 'todas';
 }) {
   const [versao, setVersao] = useState<VersaoDoQuiz | 'todas'>(versaoInicial);
@@ -120,8 +123,10 @@ export function RespostasPorVersao({
                   const r = l.respostas[p.chave];
                   return Array.isArray(r) ? r.includes(v) : r === v;
                 }).length;
-              // Só as opções que alguém desta versão marcou ou que existem nela.
-              const opcoes = Object.entries(p.opcoes).filter(([v]) => conta(responderam, v) > 0 || versao === 'q2027');
+              // No quiz novo, as opções dele (mesmo as que ninguém marcou ainda); nas
+              // outras versões, as que alguém marcou (a mesma chave pode ter opções dos dois roteiros).
+              const doQuizNovo = versao === 'q2027' ? opcoesDoQuizNovo[p.chave] : undefined;
+              const opcoes = Object.entries(p.opcoes).filter(([v]) => (doQuizNovo ? doQuizNovo.includes(v) : conta(responderam, v) > 0));
               return (
                 <Bloco
                   key={p.chave}
