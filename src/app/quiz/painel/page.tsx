@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { logado } from '@/lib/quiz-painel';
 import { CORTES } from '@/content/quiz-score';
-import { CONDICIONAIS, DEGRAUS, ORDEM, ORDEM_INICIO_ANTIGO, comparacaoComAnterior, maiorQueda, retencaoPorTela, rotuloDoRoteiroAnterior, trechoMedido, type TelaDoFunil } from '@/lib/painel/funil';
-import { ErroDoPainel, PERIODOS, ROTEIRO_ANTERIOR_DESDE, ROTEIRO_DESDE, desde, diasDoPeriodo, lerFunil, lerLeads, lerTelasDoIntervalo } from '@/lib/painel/dados';
+import { CONDICIONAIS, CONDICIONAIS_2027, DEGRAUS, ORDEM, ORDEM_2027, ORDEM_INICIO_ANTIGO, comparacaoComAnterior, maiorQueda, retencaoPorTela, rotuloDaTela2027, rotuloDoRoteiroAnterior, trechoMedido, type TelaDoFunil } from '@/lib/painel/funil';
+import { ErroDoPainel, PERIODOS, QUIZ_2027_DESDE, ROTEIRO_ANTERIOR_DESDE, ROTEIRO_DESDE, desde, diasDoPeriodo, lerFunil, lerLeads, lerTelasDoIntervalo } from '@/lib/painel/dados';
 import { dataHora } from '@/lib/painel/tempo';
 import { calcularTaxa, pct1 } from '@/lib/painel/taxa';
 import { serieDiaria } from '@/lib/painel/tempo';
@@ -19,32 +19,36 @@ const CONDICIONAIS_DO_ROTEIRO_ANTERIOR = new Set(['jaTentou', 'dietaAntes', 'imp
  * para os números de cima, não para a curva).
  */
 const VERSOES = {
-  antes: { rotulo: 'Versão anterior (03/12 a 05/12)', curto: 'anterior' },
-  a: { rotulo: 'Versão nova A: capa com pergunta', curto: 'nova A' },
-  b: { rotulo: 'Versão nova B: capa com botão', curto: 'nova B' },
+  q2027: { rotulo: 'Quiz novo SPIN (desde 08/12)', curto: 'quiz novo' },
+  a: { rotulo: 'Versão A: capa com pergunta (05/12 a 08/12)', curto: 'versão A' },
+  b: { rotulo: 'Versão B: capa com botão (05/12 a 08/12)', curto: 'versão B' },
+  antes: { rotulo: 'Versão de 03/12 a 05/12', curto: 'de 03/12' },
 } as const;
 type Versao = keyof typeof VERSOES;
 const versaoDe = (v: string | undefined, padrao: Versao | null): Versao | null => (v && v in VERSOES ? (v as Versao) : padrao);
 
 async function curvaDaVersao(v: Versao): Promise<{ curva: TelaDoFunil[]; base: number; telas: TelaDoFunil[] }> {
-  const telas =
-    v === 'antes'
-      ? retencaoPorTela(
-          await lerTelasDoIntervalo(ROTEIRO_ANTERIOR_DESDE, ROTEIRO_DESDE, null, [], CONDICIONAIS_DO_ROTEIRO_ANTERIOR),
-          CONDICIONAIS_DO_ROTEIRO_ANTERIOR,
-          [],
-        ).map((t) => ({ ...t, rotulo: rotuloDoRoteiroAnterior(t.id) }))
-      : retencaoPorTela(
-          await lerTelasDoIntervalo(
-            ROTEIRO_DESDE,
-            null,
-            v === 'a' ? 'novo' : 'antigo',
-            v === 'a' ? ORDEM : ORDEM_INICIO_ANTIGO,
-            CONDICIONAIS,
-          ),
-          CONDICIONAIS,
-          v === 'a' ? ORDEM : ORDEM_INICIO_ANTIGO,
-        );
+  let telas: TelaDoFunil[];
+  if (v === 'antes') {
+    telas = retencaoPorTela(
+      await lerTelasDoIntervalo(ROTEIRO_ANTERIOR_DESDE, ROTEIRO_DESDE, null, [], CONDICIONAIS_DO_ROTEIRO_ANTERIOR),
+      CONDICIONAIS_DO_ROTEIRO_ANTERIOR,
+      [],
+    ).map((t) => ({ ...t, rotulo: rotuloDoRoteiroAnterior(t.id) }));
+  } else if (v === 'q2027') {
+    telas = retencaoPorTela(
+      await lerTelasDoIntervalo(QUIZ_2027_DESDE, null, 'roteiro-2027', ORDEM_2027, CONDICIONAIS_2027),
+      CONDICIONAIS_2027,
+      ORDEM_2027,
+    ).map((t) => ({ ...t, rotulo: rotuloDaTela2027(t.id) }));
+  } else {
+    const ordem = v === 'a' ? ORDEM : ORDEM_INICIO_ANTIGO;
+    telas = retencaoPorTela(
+      await lerTelasDoIntervalo(ROTEIRO_DESDE, QUIZ_2027_DESDE, v === 'a' ? 'inicio-novo' : 'inicio-antigo', ordem, CONDICIONAIS),
+      CONDICIONAIS,
+      ordem,
+    );
+  }
   const { curva, base } = trechoMedido(telas);
   return { curva, base, telas };
 }
@@ -55,7 +59,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
   const busca = await searchParams;
   const dias = diasDoPeriodo(busca.dias);
   // A curva tela a tela é de UMA versão por vez; dá para pôr outra por baixo, em cinza.
-  const ver = versaoDe(busca.ver, 'a')!;
+  const ver = versaoDe(busca.ver, 'q2027')!;
   const comRaw = versaoDe(busca.com, null);
   const com = comRaw && comRaw !== ver ? comRaw : null;
   const agora = new Date();
@@ -217,7 +221,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
                     {' '}contra <b style={{ color: TEXTO.t2 }}>{VERSOES[com].rotulo}</b> ({num(comparada.base)} pessoas, em cinza)
                   </>
                 ) : null}
-                . A versão anterior vai de 03/12 a {dataHora(ROTEIRO_DESDE.toISOString())}; as novas A e B, daí em diante (cada visitante cai em uma das duas).
+                . O quiz novo está no ar desde {dataHora(QUIZ_2027_DESDE.toISOString())}. As versões A e B (cada visitante caía em uma das duas) foram de {dataHora(ROTEIRO_DESDE.toISOString())} até ali, e a de 03/12 até {dataHora(ROTEIRO_DESDE.toISOString())}.
               </p>
               {curva.length >= 2 ? (
                 <>

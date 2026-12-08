@@ -49,21 +49,13 @@ const OPCOES_IDADE = opcoes([
   ['35+', '35 ou mais'],
 ]);
 
-// Fotos provisórias: são as do quiz anterior. Na reunião de 08/12 ficou de gerar
-// imagens novas com IA ("Forte, mas com a barriga por cima" ainda não tem a sua).
+// Fotos geradas para o quiz novo (08/12/2026), em fundo cinza, sem rosto.
+const novo = (n: string) => `/img/quiz/novo/${n}.webp`;
 const OPCOES_CORPO: Opcao[] = [
-  {
-    v: 'magro',
-    rotulo: 'Magro, mas tenho barriga embaixo do umbigo',
-    img: img('atual-0'),
-  },
-  { v: 'normal', rotulo: 'Peso normal, com barriga', img: img('atual-1') },
-  {
-    v: 'forte',
-    rotulo: 'Forte, mas com a barriga por cima (gordo definido)',
-    img: img('atual-2'),
-  },
-  { v: 'acima', rotulo: 'Acima do peso', img: img('atual-3') },
+  { v: 'magro', rotulo: 'Magro, mas tenho barriga embaixo do umbigo', img: novo('corpo-magro') },
+  { v: 'normal', rotulo: 'Peso normal, com barriga', img: novo('corpo-normal') },
+  { v: 'forte', rotulo: 'Forte, mas com a barriga por cima (gordo definido)', img: novo('corpo-forte') },
+  { v: 'acima', rotulo: 'Acima do peso', img: novo('corpo-acima') },
 ];
 
 const OPCOES_TENTOU: Opcao[] = [
@@ -124,7 +116,7 @@ export const telasQuiz2027: Tela[] = [
     bloco: 1,
     chave: 'gorduraLocal',
     titulo: 'Onde o percentual de gordura alto mais te incomoda?',
-    // img: ilustração com setas nos locais da gordura (a gerar).
+    img: novo('gordura-locais'), // o corpo com as setas em cada local
     opcoes: opcoes([
       ['umbigo', 'Embaixo do umbigo'],
       ['laterais', 'Nas laterais'],
@@ -133,16 +125,16 @@ export const telasQuiz2027: Tela[] = [
     ]),
   },
   {
-    k: 'lista', // → app: training_experience (valores exatos do app)
+    k: 'cards', // → app: training_experience (valores exatos do app); 4 fotos, 2 por linha
     bloco: 1,
     chave: 'experiencia',
     titulo: 'Atualmente, você já treina?',
-    opcoes: opcoes([
-      ['none', 'Não treino', 'couch-and-lamp'],
-      ['lt6m', 'Treino há menos de 1 ano', 'seedling'],
-      ['6m2y', 'Treino entre 1 a 3 anos', 'flexed-biceps'],
-      ['gt2y', 'Treino há mais de 3 anos', 'trophy'],
-    ]),
+    opcoes: [
+      { v: 'none', rotulo: 'Não treino', img: novo('treino-nao') },
+      { v: 'lt6m', rotulo: 'Treino há menos de 1 ano', img: novo('treino-1') },
+      { v: '6m2y', rotulo: 'Treino entre 1 a 3 anos', img: novo('treino-2') },
+      { v: 'gt2y', rotulo: 'Treino há mais de 3 anos', img: novo('treino-3') },
+    ],
   },
   {
     k: 'lista',

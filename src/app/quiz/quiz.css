@@ -2698,3 +2698,19 @@ body:has(.quiz) {
   min-width: 0;
   font-size: 13px;
 }
+
+/* Foto do corpo com as setas (960x720, 4:3), inteira. */
+.q-lista__img {
+  aspect-ratio: 4 / 3;
+  margin-top: 0;
+  border: 2px solid var(--q-caixa-borda);
+  box-shadow: 0 4px 0 var(--q-caixa-borda);
+  background: #ececec;
+}
+.q-lista__img img {
+  object-fit: cover;
+}
+/* Respiro entre a foto das setas e a primeira opção. */
+.q-lista__img {
+  margin-bottom: 18px;
+}
