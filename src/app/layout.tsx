@@ -8,8 +8,7 @@ import { PIXEL_ID } from '@/lib/pixel';
 import { UtmCatcher } from '@/components/ui/UtmCatcher';
 import { PrecosProvider } from '@/components/ui/Precos';
 import { precosAtuais, recorrenciasAtuais } from '@/lib/precos';
-import { marca, oferta } from '@/content/desafio';
-import { faqV2 } from '@/content/lp-v2';
+import { marca } from '@/content/desafio';
 
 /**
  * SISTEMA TIPOGRÁFICO
@@ -59,7 +58,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: marca.titulo,
   description: marca.descricao,
-  alternates: { canonical: '/' },
+  // O canonical fica só na home (app/page.tsx): aqui ele valia para TODAS as
+  // páginas, e o quiz, o obrigado e o upsell diziam ao Google que eram a home.
   // Verificação de propriedade no Google Search Console (06/11/2026).
   verification: { google: 'YO9NsT8Uj4A6f6IT92JWa55vkslfD4Zs433N-jkzJIA' },
   openGraph: {
@@ -82,71 +82,6 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: '#0C0B0A',
-};
-
-/** Rich result de graça: as perguntas da página oficial (V.2). */
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'FAQPage',
-      mainEntity: faqV2.itens.map((item) => ({
-        '@type': 'Question',
-        name: item.pergunta,
-        acceptedAnswer: { '@type': 'Answer', text: item.resposta },
-      })),
-    },
-    {
-      '@type': 'WebSite',
-      '@id': `${siteUrl}/#site`,
-      url: siteUrl,
-      name: marca.nome,
-      inLanguage: 'pt-BR',
-      publisher: { '@id': `${siteUrl}/#org` },
-    },
-    {
-      '@type': 'Organization',
-      '@id': `${siteUrl}/#org`,
-      name: marca.nome,
-      legalName: 'SI TREINAMENTOS LTDA',
-      url: siteUrl,
-      logo: `${siteUrl}${marca.logo}`,
-      email: 'contatoshapeinsano@gmail.com',
-    },
-    {
-      '@type': 'Product',
-      name: marca.nome,
-      description: marca.descricao,
-      image: `${siteUrl}${marca.logo}`,
-      brand: { '@type': 'Brand', name: 'Flameer' },
-      offers: {
-        '@type': 'Offer',
-        price: oferta.precoNumero,
-        priceCurrency: oferta.precoMoeda,
-        availability: 'https://schema.org/InStock',
-        url: siteUrl,
-        hasMerchantReturnPolicy: {
-          '@type': 'MerchantReturnPolicy',
-          applicableCountry: 'BR',
-          returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
-          merchantReturnDays: 15,
-          returnMethod: 'https://schema.org/ReturnByMail',
-          returnFees: 'https://schema.org/FreeReturn',
-        },
-        // Produto digital: sem frete e acesso imediato.
-        shippingDetails: {
-          '@type': 'OfferShippingDetails',
-          shippingRate: { '@type': 'MonetaryAmount', value: 0, currency: oferta.precoMoeda },
-          shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'BR' },
-          deliveryTime: {
-            '@type': 'ShippingDeliveryTime',
-            handlingTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 0, unitCode: 'DAY' },
-            transitTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 0, unitCode: 'DAY' },
-          },
-        },
-      },
-    },
-  ],
 };
 
 /**
@@ -251,10 +186,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <PrecosProvider precos={precos} recorrencias={recorrencias}>
           {children}
         </PrecosProvider>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
       </body>
     </html>
   );
