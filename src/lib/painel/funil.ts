@@ -1,6 +1,7 @@
 import { telasQuiz, telasQuizInicioAntigo } from '@/content/quiz';
 import { telasQuiz2027 } from '@/content/quiz-2027';
 import type { Tela } from '@/components/quiz/tipos';
+export { comparacaoComAnterior, maiorQueda } from './comparar';
 
 /**
  * Onde o funil do quiz perde gente: a retenção tela a tela.
@@ -135,31 +136,6 @@ const ROTULOS_DO_ROTEIRO_ANTERIOR: Record<string, string> = {
 };
 export const rotuloDoRoteiroAnterior = (id: string): string => ROTULOS_DO_ROTEIRO_ANTERIOR[id] ?? rotuloDaTela(id);
 
-/**
- * Comparação com o roteiro anterior, tela a tela: quanto do total que abriu o
- * quiz chegou a cada tela antes e agora, em pontos percentuais. Casa a tela pelo
- * id e, se o id mudou (aviso que trocou de posição), pelo nome.
- */
-export function comparacaoComAnterior(
-  agora: TelaDoFunil[],
-  baseAgora: number,
-  antes: TelaDoFunil[],
-  baseAntes: number,
-): Map<string, number | null> {
-  const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
-  const porId = new Map(antes.map((t) => [t.id, t.chegaram]));
-  const porNome = new Map(antes.map((t) => [norm(t.rotulo), t.chegaram]));
-  const out = new Map<string, number | null>();
-  for (const t of agora) {
-    const velho = porId.get(t.id) ?? porNome.get(norm(t.rotulo));
-    out.set(
-      t.id,
-      velho === undefined || !baseAntes || !baseAgora ? null : Math.round(((t.chegaram / baseAgora - velho / baseAntes) * 1000)) / 10,
-    );
-  }
-  return out;
-}
-
 /** Telas que só aparecem conforme a resposta: menos gente nelas não é abandono. */
 export const CONDICIONAIS = new Set(ORDEM.filter((_, i) => 'quando' in telasQuiz[i] && telasQuiz[i].quando));
 
@@ -218,24 +194,6 @@ export function trechoMedido(telas: TelaDoFunil[]): { curva: TelaDoFunil[]; base
     base,
     omitidas: comuns.slice(0, pico),
   };
-}
-
-/**
- * A passagem de uma tela para a seguinte onde mais gente sai. Exige um mínimo
- * de gente na origem: com três sessões, uma desistência vira "queda de 33%" e
- * mandaria reescrever uma pergunta por causa de uma pessoa. Sem perda, não há
- * maior queda (e o painel não inventa uma).
- */
-export function maiorQueda(telas: TelaDoFunil[], minimoNaOrigem = 10): TelaDoFunil | null {
-  const comuns = telas.filter((t) => !t.condicional);
-  let pior: TelaDoFunil | null = null;
-  for (let i = 1; i < comuns.length; i++) {
-    const tela = comuns[i];
-    if (comuns[i - 1].chegaram < minimoNaOrigem) continue;
-    if (tela.daAnterior === null || tela.daAnterior >= 100 || tela.perderam === 0) continue;
-    if (!pior || tela.daAnterior < (pior.daAnterior ?? 100)) pior = tela;
-  }
-  return pior;
 }
 
 /** Os degraus da jornada, na ordem. Uma linha de `quiz_painel_degraus`. */

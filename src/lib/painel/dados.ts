@@ -1,5 +1,6 @@
 import { supabaseAdmin, supabaseConfigured } from '@/lib/supabase';
 import { type Degraus, type LinhaTela } from './funil';
+import type { VersaoDoQuiz } from './versoes';
 import { respostasDaLinha, type RespostasDoQuiz } from './respostas';
 import { faixaDe, notaPorRegras, notaPorSemelhanca, perfilDoComprador, type Faixa, type NotaPorRegras, type PerfilComprador } from './score';
 
@@ -80,6 +81,67 @@ async function lerTudo<T>(rotulo: string, pagina: (de: number, ate: number) => P
   }
 }
 
+/* --------------------------------------------------------------- eventos */
+
+export type EventoBruto = {
+  id: number;
+  sessao: string;
+  evento: string;
+  tela: string;
+  indice: number;
+  indice_anterior: number | null;
+  ms_anterior: number | null;
+  origem: string | null;
+  criado_em: string;
+};
+
+/**
+ * TODOS os eventos do quiz (fora as jornadas de teste), lidos UMA vez e
+ * reaproveitados pela curva de cada versão, pelas jornadas dos leads e pelos
+ * vídeos. Antes cada parte do painel relia tudo de 1000 em 1000, uma página
+ * depois da outra: eram umas 20 a 30 idas ao banco em fila a cada abertura.
+ * Agora as páginas saem todas juntas (conta primeiro, depois busca em paralelo).
+ */
+async function lerEventosSemCache(): Promise<{ eventos: EventoBruto[]; deTeste: Set<string> }> {
+  const db = banco();
+  const PASSO = 1000;
+  const [contagem, testes] = await Promise.all([
+    db.from('quiz_eventos').select('id', { count: 'exact', head: true }).eq('teste', false),
+    lerTudo<{ sessao: string | null }>('leads de teste', (a, b) =>
+      db.from('quiz_respostas').select('sessao').eq('teste', true).not('sessao', 'is', null).order('email').range(a, b),
+    ),
+  ]);
+  if (contagem.error || contagem.count === null) throw new ErroDoPainel(`eventos: ${contagem.error?.message ?? 'sem contagem'}`);
+  // Uma página a mais: evento que chegou entre a contagem e a leitura não fica de fora.
+  const paginas = Math.ceil(contagem.count / PASSO) + 1;
+  const partes = await Promise.all(
+    Array.from({ length: paginas }, (_, i) =>
+      db
+        .from('quiz_eventos')
+        .select('id,sessao,evento,tela,indice,indice_anterior,ms_anterior,origem,criado_em')
+        .eq('teste', false)
+        .order('id')
+        .range(i * PASSO, i * PASSO + PASSO - 1),
+    ),
+  );
+  const vistos = new Set<number>();
+  const eventos: EventoBruto[] = [];
+  for (const p of partes) {
+    if (p.error) throw new ErroDoPainel(`eventos: ${p.error.message}`);
+    for (const e of (p.data ?? []) as EventoBruto[]) {
+      if (vistos.has(e.id)) continue;
+      vistos.add(e.id);
+      eventos.push(e);
+    }
+  }
+  const deTeste = new Set(testes.map((t) => t.sessao).filter((x): x is string => !!x));
+  return { eventos: eventos.filter((e) => !deTeste.has(e.sessao)), deTeste };
+}
+
+export function lerEventos(): Promise<{ eventos: EventoBruto[]; deTeste: Set<string> }> {
+  return lembrar('eventos', UM_MINUTO, () => lerEventosSemCache());
+}
+
 /* ------------------------------------------------------------------ funil */
 
 async function lerFunilSemCache(dias: number): Promise<{ degraus: Degraus; telas: LinhaTela[] }> {
@@ -122,7 +184,21 @@ type LinhaLead = {
 
 export type Jornada = { telasVistas: number; ultimaTela: string | null; viuOferta: boolean; clicouComprar: boolean };
 
+/**
+ * A versão pela marca que o lead levou (`extras.roteiro` no quiz novo,
+ * `extras.inicio` no teste A/B) e, sem marca, pela data em que deixou o e-mail.
+ */
+function versaoDoLead(extras: Record<string, unknown> | null, criadoEm: string): VersaoDoQuiz {
+  if (extras?.roteiro === '2027') return 'q2027';
+  if (extras?.inicio === 'novo') return 'a';
+  if (extras?.inicio === 'antigo') return 'b';
+  const t = new Date(criadoEm).getTime();
+  if (t >= QUIZ_2027_DESDE.getTime()) return 'q2027';
+  return t >= ROTEIRO_DESDE.getTime() ? 'a' : 'antes';
+}
+
 export type LeadDoPainel = {
+  versao: VersaoDoQuiz;
   email: string;
   nome: string;
   criadoEm: string;
@@ -144,27 +220,22 @@ export type LeadDoPainel = {
 export type BaseDeLeads = { leads: LeadDoPainel[]; perfil: PerfilComprador };
 
 async function jornadas(sessoes: string[]): Promise<Map<string, Jornada>> {
-  const db = banco();
+  const { eventos } = await lerEventos();
+  const querem = new Set(sessoes);
   type Acumulado = { vistas: Set<string>; maior: number; ultimaTela: string | null; clicou: boolean };
   const acc = new Map<string, Acumulado>();
-  // Em lotes: a lista de sessões vai na URL da consulta.
-  for (let i = 0; i < sessoes.length; i += 150) {
-    const lote = sessoes.slice(i, i + 150);
-    const eventos = await lerTudo('jornadas', (de, ate) =>
-      db.from('quiz_eventos').select('sessao,evento,indice,tela').in('sessao', lote).order('id').range(de, ate),
-    );
-    for (const e of eventos as { sessao: string; evento: string; indice: number; tela: string }[]) {
-      const a = acc.get(e.sessao) ?? { vistas: new Set<string>(), maior: -1, ultimaTela: null, clicou: false };
-      if (e.evento === 'checkout') a.clicou = true;
-      if (e.evento === 'view') {
-        a.vistas.add(e.tela);
-        if (e.indice > a.maior) {
-          a.maior = e.indice;
-          a.ultimaTela = e.tela;
-        }
+  for (const e of eventos) {
+    if (!querem.has(e.sessao) || e.evento === 'video') continue;
+    const a = acc.get(e.sessao) ?? { vistas: new Set<string>(), maior: -1, ultimaTela: null, clicou: false };
+    if (e.evento === 'checkout') a.clicou = true;
+    if (e.evento === 'view') {
+      a.vistas.add(e.tela);
+      if (e.indice > a.maior) {
+        a.maior = e.indice;
+        a.ultimaTela = e.tela;
       }
-      acc.set(e.sessao, a);
     }
+    acc.set(e.sessao, a);
   }
   return new Map(
     [...acc].map(([sessao, a]) => [
@@ -227,6 +298,7 @@ async function lerLeadsSemCache(): Promise<BaseDeLeads> {
     const semelhanca = notaPorSemelhanca(respostas, perfil);
     const nota = perfil.confianca === 'ok' && semelhanca !== null ? semelhanca : regras.nota;
     return {
+      versao: versaoDoLead(l.extras, l.criado_em),
       email: l.email,
       nome: l.nome ?? '',
       criadoEm: l.criado_em,
@@ -325,7 +397,6 @@ export type MarcaDaVersao = 'inicio-novo' | 'inicio-antigo' | 'roteiro-2027';
 export const roteiroDe = (v: string | undefined): Roteiro => (v === 'anterior' ? 'anterior' : 'atual');
 export const comecoDe = (v: string | undefined): Comeco => (v === 'antigo' ? 'antigo' : 'novo');
 
-type EventoBruto = { sessao: string; tela: string; indice: number; indice_anterior: number | null; ms_anterior: number | null; origem: string | null };
 
 /**
  * A curva tela a tela de um intervalo, calculada aqui a partir dos eventos, com
@@ -345,26 +416,14 @@ async function lerTelasDoIntervaloSemCache(
   ordem: string[] = [],
   condicionais: Set<string> = new Set(),
 ): Promise<LinhaTela[]> {
-  const db = banco();
-  const [eventos, testes] = await Promise.all([
-    lerTudo<EventoBruto>('telas', (a, b) => {
-      let q = db
-        .from('quiz_eventos')
-        .select('sessao,tela,indice,indice_anterior,ms_anterior,origem')
-        .eq('teste', false)
-        .eq('evento', 'view')
-        .gte('criado_em', de.toISOString());
-      if (ate) q = q.lt('criado_em', ate.toISOString());
-      return q.order('id').range(a, b);
-    }),
-    lerTudo<{ sessao: string | null }>('leads de teste', (a, b) =>
-      db.from('quiz_respostas').select('sessao').eq('teste', true).not('sessao', 'is', null).order('email').range(a, b),
-    ),
-  ]);
-  const deTeste = new Set(testes.map((t) => t.sessao));
-  const validos = eventos.filter(
-    (e) => !deTeste.has(e.sessao) && (!marca || (e.origem ?? '').includes(`|${marca}`)),
-  );
+  const { eventos } = await lerEventos();
+  const inicio = de.getTime();
+  const fim = ate ? ate.getTime() : Infinity;
+  const validos = eventos.filter((e) => {
+    if (e.evento !== 'view') return false;
+    const t = new Date(e.criado_em).getTime();
+    return t >= inicio && t < fim && (!marca || (e.origem ?? '').includes(`|${marca}`));
+  });
 
   const porTela = new Map<string, { sessoes: Set<string>; menor: number; tempos: number[] }>();
   const telaNaPosicao = new Map<string, string>();
@@ -432,4 +491,43 @@ export function lerTelasDoIntervalo(
   // O começo do intervalo aberto anda com o relógio: arredonda ao minuto para a chave repetir.
   const chave = ['telas', Math.floor(de.getTime() / UM_MINUTO), ate?.getTime() ?? 'agora', marca ?? '-', ordem.join(','), [...condicionais].sort().join(',')].join('|');
   return lembrar(chave, fechado ? SEIS_HORAS : UM_MINUTO, () => lerTelasDoIntervaloSemCache(de, ate, marca, ordem, condicionais));
+}
+
+/* ---------------------------------------------------------------- vídeos */
+
+export type RetencaoDoVideo = {
+  id: string;
+  /** Sessões que chegaram à tela do vídeo. */
+  viram: number;
+  /** Sessões que deram play (chegaram ao primeiro marco). */
+  deramPlay: number;
+  /** Marcos de 5 em 5 s: quantas sessões chegaram a cada segundo. */
+  marcos: { s: number; sessoes: number }[];
+  /** Mediana de até onde as pessoas assistiram (s), entre quem deu play. */
+  medianaS: number | null;
+};
+
+/**
+ * Onde a pessoa sai de cada mini VSL do quiz novo: a tela do vídeo vista
+ * (`view`) e os marcos de tempo (`video`, de 5 em 5 s, ver `TelaVideo`).
+ */
+export async function lerVideos(ids: string[]): Promise<RetencaoDoVideo[]> {
+  const { eventos } = await lerEventos();
+  const desde = QUIZ_2027_DESDE.getTime();
+  return ids.map((id) => {
+    const viram = new Set<string>();
+    const maisLonge = new Map<string, number>();
+    for (const e of eventos) {
+      if (e.tela !== id || new Date(e.criado_em).getTime() < desde) continue;
+      if (e.evento === 'view') viram.add(e.sessao);
+      if (e.evento === 'video') maisLonge.set(e.sessao, Math.max(maisLonge.get(e.sessao) ?? 0, e.indice));
+    }
+    const alcances = [...maisLonge.values()].sort((a, b) => a - b);
+    const max = alcances.length ? alcances[alcances.length - 1] : 0;
+    const marcos: { s: number; sessoes: number }[] = [];
+    for (let s = 5; s <= max; s += 5) marcos.push({ s, sessoes: alcances.filter((a) => a >= s).length });
+    const meio = alcances.length >> 1;
+    const medianaS = alcances.length ? (alcances.length % 2 ? alcances[meio] : Math.round((alcances[meio - 1] + alcances[meio]) / 2)) : null;
+    return { id, viram: viram.size, deramPlay: alcances.length, marcos, medianaS };
+  });
 }
