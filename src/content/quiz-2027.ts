@@ -309,8 +309,8 @@ export const telasQuiz2027: Tela[] = [
     k: 'video',
     bloco: 4,
     id: 'video-mecanismo',
-    flameer: '', // id do vídeo no painel do Flameer Player, quando subir
-    delaySegundos: 50, // provisório: acertar com o vídeo editado
+    flameer: 'mecanismo', // id do vídeo no painel do Flameer Player
+    delaySegundos: 315, // 5 s antes do fim (o vídeo tem 5:20)
     botao: 'Agora eu entendi!',
   },
   {
@@ -484,8 +484,8 @@ export const telasQuiz2027: Tela[] = [
     k: 'video',
     bloco: 6,
     id: 'video-oferta',
-    flameer: '', // id do vídeo no painel do Flameer Player, quando subir
-    delaySegundos: 110, // provisório: o segundo em que o Igor fala o preço
+    flameer: 'oferta', // id do vídeo no painel do Flameer Player
+    delaySegundos: 90, // 1:30 de vídeo assistido (o vídeo tem 2:28)
     botao: 'Aceito o desafio!',
     checkout: 'quiz-vsl',
   },

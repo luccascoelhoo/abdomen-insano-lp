@@ -1548,6 +1548,18 @@ body:has(.quiz) .grain {
   font-size: 13px;
   color: var(--q-mudo);
 }
+/* VSL em foco: sem o topo do quiz, a tela fica quase só o vídeo. Margens
+   laterais menores e o player cresce até sobrar só o rodapé do botão (~190 px)
+   embaixo, para o botão não cobrir o vídeo quando aparecer. */
+.quiz--video .quiz__tela {
+  padding: 12px 12px 0;
+}
+.quiz--video .q-video__player {
+  margin-top: 0;
+}
+.quiz--video .q-video__player .funil__vsl {
+  max-height: max(360px, calc(100dvh - 190px));
+}
 /* O botão espera o vídeo: some até o player revelar (`.esconder` do VslPlayer). */
 .q-rodape.esconder {
   display: none;
