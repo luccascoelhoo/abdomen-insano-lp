@@ -1557,11 +1557,16 @@ body:has(.quiz) .grain {
 .quiz--video .q-video__player {
   margin-top: 0;
 }
+/* A caixa é sempre 9:16: a LARGURA sai da altura que sobra na tela (o player
+   calcula a própria altura pela largura). Limitar só a altura deixava a caixa
+   mais larga que 9:16 e cortava o vídeo embaixo (`overflow: hidden`) em
+   celular de tela mais curta. Embaixo sobra só o rodapé do botão (~137 px).
+   O Flameer Player não passa de 420 px de largura:
+   420 + 2 de borda. */
 .quiz--video .q-video__player .funil__vsl {
-  max-height: max(360px, calc(100dvh - 190px));
-  /* O Flameer Player não passa de 420 px de largura (747 de altura): a caixa
-     acompanha o player (420 + 2 de borda), sem fundo preto sobrando. */
-  max-width: 422px;
+  max-height: none;
+  aspect-ratio: auto;
+  width: min(100%, 422px, max(202px, calc((100dvh - 152px) * 9 / 16 + 2px)));
   background: transparent;
 }
 /* O botão espera o vídeo: some até o player revelar (`.esconder` do VslPlayer). */
