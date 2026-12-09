@@ -1559,6 +1559,10 @@ body:has(.quiz) .grain {
 }
 .quiz--video .q-video__player .funil__vsl {
   max-height: max(360px, calc(100dvh - 190px));
+  /* O Flameer Player não passa de 420 px de largura (747 de altura): a caixa
+     acompanha o player (420 + 2 de borda), sem fundo preto sobrando. */
+  max-width: 422px;
+  background: transparent;
 }
 /* O botão espera o vídeo: some até o player revelar (`.esconder` do VslPlayer). */
 .q-rodape.esconder {
