@@ -10,7 +10,8 @@ import { calcularTaxa, pct1 } from '@/lib/painel/taxa';
 import { serieDiaria } from '@/lib/painel/tempo';
 import { SUPERFICIE, TEMA, TEXTO } from '@/lib/painel/tema';
 import { Barra, Bloco, Cabeca, Cartao, Erro, Periodo, Vazio, num } from './_ui/Blocos';
-import { CurvaPorDia } from './_ui/Curvas';
+import { CurvaDoVideo, CurvaPorDia } from './_ui/Curvas';
+import { lerVslsDoFunil, type LeituraDasVsls, type VslDoFunil } from '@/lib/painel/vsls-do-funil';
 
 /** Telas que só aparecem conforme a resposta na versão anterior (até 05/12/2026). */
 const CONDICIONAIS_DO_ROTEIRO_ANTERIOR = new Set(['jaTentou', 'dietaAntes', 'impediu', 'dataEvento', 'info-38']);
@@ -55,19 +56,20 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
 
   let dados;
   try {
-    const [funil, base, curvasLidas, videos] = await Promise.all([
+    const [funil, base, curvasLidas, videos, vslsDoFunil] = await Promise.all([
       lerFunil(dias),
       lerLeads(),
       Promise.all(ORDEM_DAS_VERSOES.map((v) => curvaDaVersao(v))),
       lerVideos(['video-mecanismo', 'video-oferta']),
+      lerVslsDoFunil(desde(dias, agora)),
     ]);
     const curvas = Object.fromEntries(ORDEM_DAS_VERSOES.map((v, i) => [v, curvasLidas[i]])) as Record<VersaoDoQuiz, CurvaDaVersao>;
-    dados = { ...funil, ...base, curvas, videos };
+    dados = { ...funil, ...base, curvas, videos, vslsDoFunil };
   } catch (e) {
     return <Erro>Não consegui ler o painel: {e instanceof ErroDoPainel ? e.message : 'erro inesperado'}.</Erro>;
   }
 
-  const { degraus, curvas, videos, leads, perfil } = dados;
+  const { degraus, curvas, videos, vslsDoFunil, leads, perfil } = dados;
   const inicio = desde(dias, agora).getTime();
   const doPeriodo = leads.filter((l) => new Date(l.criadoEm).getTime() >= inicio);
   const hoje = leads.filter((l) => new Date(l.criadoEm).getTime() >= desde(1, agora).getTime()).length;
@@ -185,9 +187,13 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
             ))}
           </div>
           <p className="mt-2 text-[12px]" style={{ color: TEXTO.t3 }}>
-            Cada barra: das pessoas que deram play, quantas ainda estavam assistindo naquele segundo. O quiz marca de 5 em 5 segundos de vídeo
-            assistido (pausar ou voltar não conta de novo). Só começa a contar quando os vídeos estiverem no ar.
+            Cada barra: das pessoas que deram play, quantas ainda estavam assistindo naquele segundo. Play aqui é ligar o som: o vídeo
+            tocando mudo sozinho não conta. O quiz marca de 5 em 5 segundos de vídeo assistido (pausar ou voltar não conta de novo).
           </p>
+        </Bloco>
+
+        <Bloco titulo="VSLs do upsell e do downsell" descricao="Depois da compra: quem ligou o som, até onde assistiu, quem chegou ao botão e quem comprou (dados do Flameer Player)">
+          <VslsDoFunilUi leitura={vslsDoFunil} />
         </Bloco>
       </div>
     </>
@@ -224,6 +230,52 @@ function RetencaoDoVideoUi({ v }: { v: RetencaoDoVideo }) {
             </li>
           ))}
         </ul>
+      )}
+    </div>
+  );
+}
+
+function VslsDoFunilUi({ leitura }: { leitura: LeituraDasVsls }) {
+  if (!leitura.configurado) return <Vazio>Falta a chave de leitura do Flameer Player (FLAMEER_LEITURA_TOKEN) na Vercel.</Vazio>;
+  if ('erro' in leitura) return <Vazio>Não consegui ler as métricas do Flameer Player ({leitura.erro}).</Vazio>;
+  return (
+    <>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {leitura.vsls.map((v) => (
+          <VslDoFunilUi key={v.id} v={v} />
+        ))}
+      </div>
+      <p className="mt-2 text-[12px]" style={{ color: TEXTO.t3 }}>
+        Visitas: quem abriu a página (só chega lá quem acabou de comprar o Desafio). A curva é a % de quem ligou o som ainda assistindo em cada
+        segundo; as linhas tracejadas marcam quando o botão de compra e o &quot;não quero&quot; aparecem. Vendas: as que a Cakto avisou ao player.
+      </p>
+    </>
+  );
+}
+
+function VslDoFunilUi({ v }: { v: VslDoFunil }) {
+  const pct = (n: number, de: number) => (de ? ` (${Math.round((100 * n) / de)}%)` : '');
+  const minuto = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  return (
+    <div className="rounded-[12px] p-3" style={{ background: SUPERFICIE.s2, border: `1px solid ${SUPERFICIE.linha}` }}>
+      <h4 className="text-[13px] font-semibold" style={{ color: TEXTO.t1 }}>{v.rotulo}</h4>
+      <p className="mt-1 text-[12px]" style={{ color: TEXTO.t3 }}>
+        {num(v.visitas)} visitas · {num(v.ligaramSom)} ligaram o som{pct(v.ligaramSom, v.visitas)}
+        {v.mediaSegundos !== null ? ` · média de ${minuto(v.mediaSegundos)} assistidos` : ''}
+      </p>
+      <p className="mt-1 text-[12px]" style={{ color: TEXTO.t3 }}>
+        {num(v.chegaramAoBotao)} chegaram ao botão{pct(v.chegaramAoBotao, v.ligaramSom)} · {num(v.foramAteOFim)} até o fim · {num(v.clicaram)} clicaram
+        {' · '}
+        <span style={{ color: v.venderam ? TEMA.positivo : TEXTO.t3 }}>
+          {num(v.venderam)} compraram{pct(v.venderam, v.visitas)}
+        </span>
+      </p>
+      {v.curva.length >= 2 ? (
+        <div className="mt-2">
+          <CurvaDoVideo pontos={v.curva} duracao={null} marcas={v.marcas} />
+        </div>
+      ) : (
+        <p className="mt-2 text-[12px]" style={{ color: TEXTO.t4 }}>Ainda sem ninguém assistindo com som no período.</p>
       )}
     </div>
   );
