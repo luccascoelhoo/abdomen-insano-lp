@@ -74,7 +74,8 @@ function QuizDoRoteiro({ roteiro, telas, oferta }: { roteiro: string; telas: Tel
   const Componente = TELAS[q.tela.k];
   const semBarra =
     ['diagnostico', 'projecao', 'plano', 'desconto', 'oferta', 'caso'].includes(q.tela.k) ||
-    (q.tela.k === 'video' && !!q.tela.checkout) ||
+    // As VSLs rodam sem o topo (voltar, barra e logo): o vídeo é o foco da tela.
+    q.tela.k === 'video' ||
     // A capa tem o próprio topo (logo e prova social), sem barra.
     q.tela.k === 'inicio';
   return (
