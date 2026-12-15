@@ -428,13 +428,33 @@ body:has(.v2) {
     gap: 24px;
   }
 }
-/* Depoimentos em vídeo (Flameer Player, 9:16): dois lado a lado, também no celular. */
+/*
+ * Depoimentos em vídeo (Flameer Player, 9:16). No celular, dois por linha e o
+ * que sobra centralizado embaixo, do mesmo tamanho; a partir de 700 px, todos
+ * numa linha.
+ */
 .v2-depo-videos {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  --depo-gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--depo-gap);
   max-width: 560px;
   margin-inline: auto;
+}
+.v2-depo-video {
+  flex: 0 0 calc((100% - var(--depo-gap)) / 2);
+  min-width: 0;
+}
+@media (min-width: 700px) {
+  .v2-depo-videos {
+    --depo-gap: 16px;
+    flex-wrap: nowrap;
+    max-width: 840px;
+  }
+  .v2-depo-video {
+    flex: 1 1 0;
+  }
 }
 .v2-depo-video flameer-player {
   display: block;

@@ -149,7 +149,7 @@ export const depoimentosV2 = {
    * como depoimento: só tocam no clique, com som, com barra e controles.
    */
   videosTitulo: 'Depoimentos em vídeo',
-  videos: ['depoimento-lucas', 'depoimento-italo'],
+  videos: ['depoimento-lucas', 'depoimento-italo', 'depoimento-pedro'],
   maisResultados: 'Mais resultados de alunos',
 } as const;
 
