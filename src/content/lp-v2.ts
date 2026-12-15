@@ -144,6 +144,12 @@ export const depoimentosV2 = {
    */
   destaques: [4, 1, 7],
   legendaDestaque: 'Aluno do Desafio Abdômen Insano',
+  /**
+   * Depoimentos em vídeo, no Flameer Player (ids do painel). Configurados lá
+   * como depoimento: só tocam no clique, com som, com barra e controles.
+   */
+  videosTitulo: 'Depoimentos em vídeo',
+  videos: ['depoimento-lucas', 'depoimento-italo'],
   maisResultados: 'Mais resultados de alunos',
 } as const;
 

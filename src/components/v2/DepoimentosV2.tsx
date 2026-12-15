@@ -2,6 +2,7 @@ import { BotaoRolagem } from './BotaoRolagem';
 import { depoimentosV2 } from '@/content/lp-v2';
 import { AntesDepois } from '@/components/ui/AntesDepois';
 import { CarrosselCasos } from './CarrosselCasos';
+import { DepoimentosVideoV2 } from './DepoimentosVideoV2';
 import { Rico } from './Rico';
 
 /**
@@ -36,6 +37,7 @@ export function DepoimentosV2() {
             />
           ))}
         </div>
+        <DepoimentosVideoV2 titulo={depoimentosV2.videosTitulo} videos={depoimentosV2.videos} />
         {demais.length > 0 ? (
           <>
             <p className="v2-mais-resultados">{depoimentosV2.maisResultados}</p>
