@@ -407,10 +407,10 @@ caso('caminhos aleatórios pelo roteiro inteiro (com idas e voltas)', () => {
   console.log(`     ${total.toLocaleString('pt-BR')} caminhos · trava principal: ${resumo.join(', ')}`);
 });
 
-caso('desconto do quiz: R$ 127 riscado contra R$ 64 = 50%; a página de vendas segue com R$ 299', () => {
+caso('desconto do quiz: R$ 127 riscado contra R$ 42 = 67%; a página de vendas segue com R$ 299', () => {
   assert.equal(textosResultado.oferta.precoDe, 'R$127');
   assert.equal(PRECO_REFERENCIA_CENTAVOS, 12700);
-  assert.equal(descontoPercentual(6400), 50);
+  assert.equal(descontoPercentual(4200), 67);
   assert.equal(descontoPercentual(12700), 0);
   assert.equal(ofertaV2.card.precoDe, 'R$299');
 });

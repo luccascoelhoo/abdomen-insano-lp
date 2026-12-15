@@ -343,10 +343,10 @@ export const ofertaV2 = {
   narrativa: {
     pergunta: '**Na boa?** Eu poderia cobrar caro por esse desafio, porque ele funciona! Mas não vou cobrar caro.',
     promessa: 'Você vai botar o abdômen trincado e [[sentir a autoconfiança dos deuses.]]',
-    // R$ 64 em 42 dias = R$ 1,52/dia (a copy dizia "1 real por dia").
+    // R$ 42 em 42 dias = R$ 1,00/dia; "menos de R$ 2" segue verdadeiro (a copy já disse "1 real por dia").
     chamada: 'POR MENOS DE R$2 POR DIA.',
-    reforco: 'Sim, isso mesmo! Por tempo limitado, o Desafio Abdômen Insano custa apenas **R$64**',
-    fecho: 'São apenas 64 reais pra você trincar a barriga e mudar completamente sua vida.',
+    reforco: 'Sim, isso mesmo! Por tempo limitado, o Desafio Abdômen Insano custa apenas **R$42**',
+    fecho: 'São apenas 42 reais pra você trincar a barriga e mudar completamente sua vida.',
     lema: 'Vamos destravar uma vida épica, estética, equilibrada e livre.',
   },
   card: {
@@ -364,9 +364,9 @@ export const ofertaV2 = {
     /**
      * O parcelamento exibido vem vivo da Cakto (`lib/parcelamento.ts`). Estes
      * valores só aparecem se a consulta falhar — conferidos na Cakto em
-     * 28/10/2026: R$ 64 à vista ou 12x de R$ 6,62 (a Cakto repassa os juros).
+     * 15/12/2026: R$ 42 à vista ou 10x de R$ 5,09 (a Cakto repassa os juros).
      */
-    reserva: { vezes: 12, parcelaCentavos: 662, avistaCentavos: 6400 },
+    reserva: { vezes: 10, parcelaCentavos: 509, avistaCentavos: 4200 },
     provocacao: 'Aceita o desafio?',
     cta: 'ACEITO O DESAFIO!',
   },

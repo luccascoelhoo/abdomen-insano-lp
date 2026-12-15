@@ -39,7 +39,7 @@ export const marca = {
 
 export const oferta = {
   /** Reserva: o preço exibido vem vivo da Cakto. Só vale se a consulta falhar. */
-  precoNumero: 64,
+  precoNumero: 42,
   precoMoeda: 'BRL',
   precoRotulo: 'R$',
   checkoutUrl: 'https://pay.cakto.com.br/jegvaw9_1000225',
@@ -54,9 +54,9 @@ export const oferta = {
   perguntaDepois: 'Mas não vou cobrar caro.',
   promessaAntes: 'Você vai botar o abdômen trincado e ',
   promessaDestaque: 'sentir a autoconfiança dos deuses…',
-  destaque: 'Por apenas R$64, uma vez só.',
-  reforco: 'Sim, isso mesmo! Por tempo limitado, o Desafio Abdômen Insano custa apenas R$64.',
-  fecho: 'São apenas 64 reais pra você trincar a barriga e mudar completamente sua vida.',
+  destaque: 'Por apenas R$42, uma vez só.',
+  reforco: 'Sim, isso mesmo! Por tempo limitado, o Desafio Abdômen Insano custa apenas R$42.',
+  fecho: 'São apenas 42 reais pra você trincar a barriga e mudar completamente sua vida.',
   fechoDestaque: 'Vamos destravar uma vida épica, estética, equilibrada e livre.',
   tempoLimitado: 'Oferta por tempo limitado.',
 } as const;
