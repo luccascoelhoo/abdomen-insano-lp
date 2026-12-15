@@ -637,7 +637,7 @@ export const textosResultado = {
   oferta: {
     /**
      * Preço riscado SÓ do quiz (a página de vendas continua com o R$ 299 de
-     * `ofertaV2.card.precoDe`). Contra os R$ 64 à vista dá 50%: os 79% do
+     * `ofertaV2.card.precoDe`). Contra os R$ 42 à vista dá 67% (eram 50% com R$ 64): os 79% do
      * R$ 299 pareceram exagerados no teste do time (19/11/2026). O percentual
      * nunca é escrito à mão, sai da conta em `lib/desconto.ts`.
      */

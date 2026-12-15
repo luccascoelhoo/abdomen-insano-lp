@@ -99,7 +99,7 @@ export const ofertaV3 = {
   narrativa: {
     ...ofertaV2.narrativa,
     // Sem "Por tempo limitado": o preço não tem data para acabar.
-    reforco: 'Sim, isso mesmo! O Desafio Abdômen Insano custa apenas **R$64**',
+    reforco: 'Sim, isso mesmo! O Desafio Abdômen Insano custa apenas **R$42**',
   },
   card: ofertaV2.card,
 } as const;

@@ -11,7 +11,8 @@
  * pelo **valor em centavos**. Id é exato; valor é inferência, e mudança de
  * preço, promoção ou cupom quebram a inferência. Foi o que aconteceu em
  * 21/10/2026: o Desafio passou de R$ 42 para R$ 64 na Cakto, e toda venda nova
- * viraria "não classificada", fora da conversão que a campanha otimiza.
+ * viraria "não classificada", fora da conversão que a campanha otimiza. Em
+ * 15/12/2026 voltou a R$ 42 (e o parcelamento máximo caiu de 12x para 10x).
  *
  * Cuidado com o downsell: na Cakto ele é uma OFERTA do mesmo produto do
  * upsell, então a configuração pública devolve `product.price: 197` e
@@ -47,7 +48,7 @@ export type Recorrencia = { tipo: 'unique' | 'subscription'; periodoDias: number
 export type Recorrencias = Partial<Record<string, Recorrencia>>;
 
 export const PRODUTOS = [
-  { id: 'dai-front', nome: 'Desafio Abdômen Insano', degrau: 'front', centavos: 6400, oferta: 'jegvaw9_1000225' },
+  { id: 'dai-front', nome: 'Desafio Abdômen Insano', degrau: 'front', centavos: 4200, oferta: 'jegvaw9_1000225' },
   { id: 'bump-op3em10', nome: 'Operação -3kg em 10 dias', degrau: 'bump', centavos: 1490 },
   { id: 'bump-testosterona', nome: 'Testosterona 5x', degrau: 'bump', centavos: 990 },
   { id: 'bump-vitalicio', nome: 'Acesso Vitalício', degrau: 'bump', centavos: 1990 },
