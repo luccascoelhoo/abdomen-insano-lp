@@ -428,6 +428,18 @@ body:has(.v2) {
     gap: 24px;
   }
 }
+/* Depoimentos em vídeo (Flameer Player, 9:16): dois lado a lado, também no celular. */
+.v2-depo-videos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 560px;
+  margin-inline: auto;
+}
+.v2-depo-video flameer-player {
+  display: block;
+  width: 100%;
+}
 .v2 .v2-mais-resultados {
   margin: clamp(44px, 6vw, 60px) 0 16px;
   text-align: center;
