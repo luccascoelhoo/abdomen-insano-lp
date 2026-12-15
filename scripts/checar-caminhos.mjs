@@ -32,6 +32,7 @@ import {
 import { validarCorpoQuiz } from '../src/app/api/quiz/validar.ts';
 import { emailLembrete } from '../src/lib/email/quiz-emails.ts';
 import { descontoPercentual, PRECO_REFERENCIA_CENTAVOS } from '../src/lib/desconto.ts';
+import { corteSeguro, limiteDaFaxina } from '../src/lib/faxina.ts';
 import { caminhoDaPagina, origemPosCompra, sckDaCompra, sessaoDoSck, urlDaPaginaDoSck } from '../src/lib/pagina-de-origem.ts';
 import { LISTAS_DO_APP } from '../src/app/api/quiz/validar.ts';
 
@@ -467,6 +468,21 @@ caso('tela de e-mail: aceite dos termos vai nas respostas', () => {
   const v = validarCorpoQuiz(montarPayload({ nome: 'Zé', email: 'ze@exemplo.com', termos: 'quiz-termos-v1' }, {}));
   assert.ok(v.ok);
   assert.equal(v.dados.extras.termos, 'quiz-termos-v1');
+});
+
+caso('faxina do quiz: corte de 12 meses, em UTC, e trava contra apagar dado recente', () => {
+  const agora = new Date('2026-12-15T12:00:00Z');
+  assert.equal(limiteDaFaxina(agora).toISOString(), '2025-12-15T12:00:00.000Z');
+  assert.equal(limiteDaFaxina(new Date('2027-03-31T00:00:00Z')).toISOString().slice(0, 10), '2026-03-31');
+  assert.equal(corteSeguro(limiteDaFaxina(agora), agora), true);
+  // um corte de 11 meses (ou de ontem) é recusado
+  assert.equal(corteSeguro(new Date('2026-01-15T12:00:00Z'), agora), false);
+  assert.equal(corteSeguro(new Date('2026-12-14T12:00:00Z'), agora), false);
+  assert.equal(corteSeguro(new Date('invalid'), agora), false);
+  // o lead mais antigo hoje (21/11/2026) só passa do prazo em 21/11/2027
+  const maisAntigo = new Date('2026-11-21T17:57:05Z');
+  assert.ok(maisAntigo >= limiteDaFaxina(agora), 'nada é apagado hoje');
+  assert.ok(maisAntigo < limiteDaFaxina(new Date('2027-11-22T00:00:00Z')), 'e é apagado depois de 12 meses');
 });
 
 if (falhas) {
