@@ -21,6 +21,8 @@ export const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID ?? '89438887251178
 declare global {
   interface Window {
     fbq?: (...args: unknown[]) => void;
+    /** O snippet inline do `layout.tsx` já disparou o `PageView` desta página. */
+    __pageViewEnviado?: boolean;
   }
 }
 

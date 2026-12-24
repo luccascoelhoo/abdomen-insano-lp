@@ -160,11 +160,19 @@ export function BotoesFunil({ aceitar, produtoId, recusarTexto, aceiteHref, recu
   }, [produtoId, preco]);
 
   // O botão da Cakto vive em shadow DOM, mas o clique atravessa até o elemento.
+  // A janela do PIX também mora lá dentro: sem o filtro, cada toque em "copiar
+  // chave" contava como mais um "sim" (12 InitiateCheckout de uma pessoa em 10/12).
   useEffect(() => {
     if (!modoCakto) return;
     const botao = casca.current?.querySelector(ELEMENTO_ACEITAR);
-    botao?.addEventListener('click', medirInicioDeCompra);
-    return () => botao?.removeEventListener('click', medirInicioDeCompra);
+    const aoClicar = (evento: Event) => {
+      const naJanela = evento
+        .composedPath()
+        .some((n) => n instanceof Element && /^cakto-.*-modal$/i.test(n.tagName));
+      if (!naJanela) medirInicioDeCompra();
+    };
+    botao?.addEventListener('click', aoClicar);
+    return () => botao?.removeEventListener('click', aoClicar);
   }, [modoCakto, medirInicioDeCompra]);
 
   function aceitarPeloLink(evento: MouseEvent<HTMLAnchorElement>) {
