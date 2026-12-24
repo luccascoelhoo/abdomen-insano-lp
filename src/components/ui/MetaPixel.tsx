@@ -4,7 +4,10 @@ import { useEffect, useRef } from 'react';
 import { rastrear } from '@/lib/pixel';
 
 /**
- * O `PageView`.
+ * O `PageView` de reserva.
+ *
+ * Desde 24/12/2026 ele sai do snippet inline (`layout.tsx`), sem esperar o React.
+ * Este componente só dispara se aquele trecho não tiver rodado.
  *
  * O snippet base do pixel vive inline no `<head>` (`layout.tsx`), não aqui: no
  * head ele carrega antes, sobrevive a uma hidratação que falhe e — o que mais
@@ -21,6 +24,7 @@ export function MetaPixel() {
   useEffect(() => {
     if (disparado.current) return;
     disparado.current = true;
+    if (window.__pageViewEnviado) return;
     rastrear('PageView');
   }, []);
 

@@ -87,10 +87,17 @@ export const viewport: Viewport = {
 /**
  * Snippet base do Meta Pixel, inline no `<head>`.
  *
- * Só prepara a fila (`fbq`), cria os cookies e chama `init`. O `PageView` sai do
- * componente `MetaPixel`, pelo helper que carimba `event_id` — o snippet oficial
- * junta os dois na mesma linha e, com isso, o primeiro evento da página seria o
- * único sem id.
+ * Prepara a fila (`fbq`), cria os cookies, chama `init` e já dispara o `PageView`
+ * com `event_id`, pelo navegador e pelo servidor (`/api/evento`), com o mesmo id.
+ *
+ * Até 24/12/2026 o `PageView` saía do componente `MetaPixel`, depois de o React
+ * carregar: num celular em 4G lento a página aparecia em ~3 s e a visita só era
+ * contada entre 5 e 9 s (connect rate de 61%). Aqui a cópia do servidor sai
+ * assim que o HTML chega. O `MetaPixel` virou reserva: só dispara se este
+ * trecho não tiver rodado (`__pageViewEnviado`).
+ *
+ * `disablePushState`: o script da Cakto troca a URL do upsell para tirar o token,
+ * e o pixel contava essa troca como um segundo `PageView`, sem o nosso id.
  *
  * A BIBLIOTECA (`fbevents.js`) é baixada já na abertura, assíncrona, para o
  * `PageView` sair o quanto antes. De 06/11 a 16/11/2026 ela esperava a primeira
@@ -115,10 +122,17 @@ var q=d.location.search.match(/[?&]fbclid=([^&#]+)/);
 if(q&&!ck('_fbc'))d.cookie='_fbc=fb.'+D.i+'.'+t+'.'+q[1]+mx}}catch(e){}
 if(!w.fbq){var n=w.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};
 if(!w._fbq)w._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[]}
-var on=false;function go(){if(on)return;on=true;var s=d.createElement('script');s.async=true;
+w.fbq.disablePushState=true;
+var on=false;function go(){if(on)return;on=true;var s=d.createElement('script');s.async=true;s.fetchPriority='high';
 s.src='https://connect.facebook.net/en_US/fbevents.js';d.head.appendChild(s)}
 go();
 fbq('init','${PIXEL_ID}');
+try{var id=w.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
+fbq('trackSingle','${PIXEL_ID}','PageView',{},{eventID:id});w.__pageViewEnviado=true;
+var L=d.location,fp=ck('_fbp'),fc=ck('_fbc'),fi=new URLSearchParams(L.search).get('fbclid');
+if(fp||fc||fi)fetch('/api/evento',{method:'POST',headers:{'content-type':'application/json'},keepalive:true,body:JSON.stringify({
+evento:'PageView',eventId:id,caminho:L.pathname==='/'&&L.hostname.toLowerCase().indexOf('quiz.')===0?'/quiz':L.pathname,
+fbp:fp||undefined,fbc:fc||undefined,fbclid:fi||undefined})}).catch(function(){})}catch(e){}
 })(window,document);`;
 
 /**
@@ -156,6 +170,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="pt-BR" className={`${display.variable} ${corpo.variable} ${dado.variable}`}>
       <head>
+        <link rel="preconnect" href="https://connect.facebook.net" />
         <script dangerouslySetInnerHTML={{ __html: pixelBase }} />
         <script dangerouslySetInnerHTML={{ __html: gtmBase }} />
       </head>
