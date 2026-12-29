@@ -349,8 +349,8 @@ export const ofertaV2 = {
   narrativa: {
     pergunta: '**Na boa?** Eu poderia cobrar caro por esse desafio, porque ele funciona! Mas não vou cobrar caro.',
     promessa: 'Você vai botar o abdômen trincado e [[sentir a autoconfiança dos deuses.]]',
-    // R$ 42 em 42 dias = R$ 1,00/dia; "menos de R$ 2" segue verdadeiro (a copy já disse "1 real por dia").
-    chamada: 'POR MENOS DE R$2 POR DIA.',
+    // R$ 42 à vista em 42 dias de desafio = R$ 1,00 por dia.
+    chamada: 'POR APENAS 1 REAL POR DIA.',
     reforco: 'Sim, isso mesmo! Por tempo limitado, o Desafio Abdômen Insano custa apenas **R$42**',
     fecho: 'São apenas 42 reais pra você trincar a barriga e mudar completamente sua vida.',
     lema: 'Vamos destravar uma vida épica, estética, equilibrada e livre.',

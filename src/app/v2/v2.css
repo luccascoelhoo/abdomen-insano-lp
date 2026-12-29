@@ -1141,31 +1141,62 @@ body:has(.v2) {
   color: var(--v2-vermelho);
   font-weight: 700;
 }
-.v2-preco__parcela {
+.v2-preco__destaque {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  margin: 2px 0 !important;
+  margin: 4px 0 2px !important;
   color: var(--v2-verde) !important;
 }
-.v2-preco__vezes {
-  font-size: 0.95rem;
-  font-weight: 800;
-  line-height: 1.1;
-  text-align: right;
-}
 .v2-preco__valor {
-  font-size: clamp(2.6rem, 2rem + 2.6vw, 3.4rem);
+  --matiz: 142; /* verde; o PrecoAncora parte de 0 (vermelho) e sobe até aqui */
+  display: block;
+  font-size: clamp(3.4rem, 2.6rem + 3.4vw, 4.6rem);
   font-weight: 900;
+  font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
-  line-height: 1;
+  line-height: 1.05;
 }
-.v2-preco__avista {
+/* Degradê no próprio número: o tom de cima puxa pro próximo da escala. */
+.v2-preco__numero {
+  display: inline-block;
+  padding: 0 0.06em;
+  background: linear-gradient(
+    165deg,
+    hsl(calc(var(--matiz) + 14) 90% 48%),
+    hsl(var(--matiz) 80% 40%) 55%,
+    hsl(calc(var(--matiz) - 8) 85% 30%)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.v2-preco__valor.is-descendo .v2-preco__numero {
+  transform: scale(0.94);
+}
+.v2-preco__valor.is-chegou .v2-preco__numero {
+  animation: v2-preco-chegou 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+@keyframes v2-preco-chegou {
+  from {
+    transform: scale(0.94);
+  }
+  55% {
+    transform: scale(1.14);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+.v2-preco__modo {
+  font-size: 1rem;
+  font-weight: 800;
+}
+.v2-preco__prazo {
   color: #555 !important;
   font-size: 0.95rem !important;
 }
-.v2-preco__avista b {
+.v2-preco__prazo b {
   color: var(--v2-verde) !important;
 }
 .v2-card-oferta__provoca {
