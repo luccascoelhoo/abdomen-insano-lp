@@ -4,6 +4,7 @@ import { ofertaV2, telasApp } from '@/content/lp-v2';
 import { reais, type Parcelamento } from '@/lib/parcelamento';
 import { CelularApp } from './CelularApp';
 import { IconeCheck } from './Icones';
+import { PrecoAncora } from './PrecoAncora';
 
 /** Celular parado com uma tela real do app, pros lados da vitrine. */
 function CelularParado({ src, className }: { src: string; className: string }) {
@@ -80,16 +81,15 @@ export function CardOferta({ parcelamento, origem }: { parcelamento: Parcelament
           <p className="v2-preco__de">
             Tudo isso, de <s>{c.precoDe}</s> por apenas…
           </p>
-          <p className="v2-preco__parcela">
-            <span className="v2-preco__vezes">
-              {parcelamento.vezes}x
-              <br />
-              de
-            </span>
-            <span className="v2-preco__valor">R$ {reais(parcelamento.parcelaCentavos)}</span>
+          <p className="v2-preco__destaque">
+            <PrecoAncora centavos={parcelamento.avistaCentavos} />
+            <span className="v2-preco__modo">à vista</span>
           </p>
-          <p className="v2-preco__avista">
-            ou <b>R$ {reais(parcelamento.avistaCentavos)}</b> à vista
+          <p className="v2-preco__prazo">
+            ou{' '}
+            <b>
+              {parcelamento.vezes}x de R$ {reais(parcelamento.parcelaCentavos)}
+            </b>
           </p>
         </div>
 
